@@ -121,6 +121,15 @@ internal static class Program
                 case "--no-uv-flip":
                     options.ModelFlipV = false;
                     break;
+                case "--tmb-format":
+                    options.ModelTextureFormat = RequireArg(args, ref i, arg);
+                    break;
+                case "--shader-hint":
+                    options.ModelShaderHint = RequireArg(args, ref i, arg);
+                    break;
+                case "--no-import-flip":
+                    options.ModelImportFlipV = false;
+                    break;
                 case "--sp":
                 case "--substance":
                     options.ModelSubstance = true;
@@ -261,6 +270,7 @@ internal static class Program
         "audio2tsb" or "tsbencode" => ConversionMode.AudioToTsb,
         "ttx2ttx" or "recode" or "retranscode" => ConversionMode.TtxToTtx,
         "tmb2obj" or "tmb2model" or "model" or "obj" => ConversionMode.TmbToObj,
+        "obj2tmb" or "model2tmb" or "import" => ConversionMode.ModelToTmb,
         _ => throw new ArgumentException($"unknown mode: {value}"),
     };
 
@@ -287,7 +297,7 @@ internal static class Program
             Options:
               -m, --mode <name>       auto|ttx2png|png2ttx|tsb2wav|wav2tsb|audio2wav|
                                       tm2txt|ttc2png|png2ttc|zip2tme|tme2zip|
-                                      audio2tsb|ttx2ttx|tmb2obj
+                                      audio2tsb|ttx2ttx|tmb2obj|obj2tmb
               -o, --output <path>     output path (single input only)
               -d, --outdir <dir>      write outputs below this folder (mirrors input folders).
                                       Needed when the source folder is read-only, e.g. inside the
@@ -311,6 +321,9 @@ internal static class Program
                   --no-uv-flip        tmb2obj: keep UVs as stored (for models that look mirrored)
                   --livery <folder>   tmb2obj: use this livery sub folder for textures
                   --sp, --substance   tmb2obj: flat textures next to the OBJ, named <material>_basecolor.png
+                --tmb-format <fmt>  obj2tmb: texture format for the emitted .ttx files
+                                    (dxt1, dxt5, type_rgba, astc6x6, ... default: by alpha)
+                --no-import-flip    obj2tmb: keep UVs as stored (v=0 at the bottom)
                                       (ready for Substance Painter texture sets)
                   --zoom <n>          TTC header "extra"/zoom (default: from map_N_ name)
                   --no-overwrite      skip files that already exist

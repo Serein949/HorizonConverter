@@ -20,6 +20,7 @@ internal sealed class MainForm : Form
     private readonly CheckBox _yUpCheck = new();
     private readonly CheckBox _spCheck = new();
     private readonly GlassSelect _qualitySelect = new();
+    private Label? _sizeLabel;
     private Label? _qualityLabel;
     private readonly CheckBox _mipmapsCheck = new();
     private readonly CheckBox _compressCheck = new();
@@ -58,6 +59,7 @@ internal sealed class MainForm : Form
         ]),
         ("3D", [
             new NavEntry { Text = "TMB \u2192 OBJ", Mode = ConversionMode.TmbToObj },
+        new NavEntry { Text = "OBJ \u2192 TMB", Mode = ConversionMode.ModelToTmb },
         ]),
         ("Audio", [
             new NavEntry { Text = "TSB \u2192 WAV", Mode = ConversionMode.TsbToWav },
@@ -396,6 +398,7 @@ internal sealed class MainForm : Form
         row3.Controls.Add(outLabel);
         row3.Controls.Add(_outDirButton);
         row3.Controls.Add(_outDirResetButton);
+        _sizeLabel = sizeLabel;
         row3.Controls.Add(sizeLabel);
         row3.Controls.Add(_sizeSelect);
 
@@ -561,6 +564,8 @@ internal sealed class MainForm : Form
                 "Wraps any audio into an Aerofly TSB sound container"),
             ConversionMode.TmbToObj => ("Drag && drop .tmb models here",
                 "3D model to OBJ + MTL with every part named and its textures matched automatically"),
+            ConversionMode.ModelToTmb => ("Drag && drop .obj models here (+ .mtl and textures)",
+                "Builds a .tmb model: one part per OBJ object, textures converted to TTX next to it"),
             ConversionMode.TsbToWav => ("Drag && drop .tsb sounds here", "Mono / stereo PCM containers to WAV"),
             ConversionMode.WavToTsb => ("Drag && drop .wav files here", "Uncompressed PCM WAV to TSB"),
             ConversionMode.AudioToWav => ("Drag && drop .mp3 / .ogg files here", "Decodes to 16-bit PCM WAV"),
@@ -584,7 +589,7 @@ internal sealed class MainForm : Form
 
         _flipRelevant = mode is ConversionMode.TtxToPng or ConversionMode.PngToTtx or
             ConversionMode.TtcToPng or ConversionMode.PngToTtc or ConversionMode.TtxToTtx or
-            ConversionMode.TmbToObj;
+            ConversionMode.TmbToObj or ConversionMode.ModelToTmb;
         _mipmapsRelevant = mode == ConversionMode.PngToTtc;
         _compressRelevant = mode is ConversionMode.PngToTtx or ConversionMode.TtxToTtx;
         _yUpRelevant = mode == ConversionMode.TmbToObj;
@@ -595,7 +600,7 @@ internal sealed class MainForm : Form
         _spCheck.Enabled = _spRelevant;
         _flipCheck.Enabled = _flipRelevant;
         _flipCheck.Checked = _flipRelevant && mode != ConversionMode.TmbToObj;
-        _flipCheck.Text = mode == ConversionMode.TmbToObj
+        _flipCheck.Text = mode is ConversionMode.TmbToObj or ConversionMode.ModelToTmb
             ? "Flip UV vertically (Aerofly stores V bottom-up)"
             : "Flip vertically (Aerofly stores textures bottom-up)";
         _mipmapsCheck.Enabled = _mipmapsRelevant;
@@ -634,12 +639,34 @@ internal sealed class MainForm : Form
             _formatLabel.Visible = true;
             _formatSelect.Visible = true;
         }
+        else if (mode == ConversionMode.ModelToTmb)
+        {
+            _formatSelect.SetItems([
+                "DXT1/5 (auto)",
+                "DXT1 (opaque)",
+                "DXT5 (alpha)",
+                "Lossless RGBA",
+                "Grayscale R8",
+                "ETC2 RGB",
+                "ETC2 RGBA",
+                "ASTC 6x6 RGB",
+                "ASTC 5x5 RGBA",
+            ]);
+            _formatSelect.Enabled = true;
+            _formatLabel.Text = "Texture";
+            _formatLabel.Visible = true;
+            _formatSelect.Visible = true;
+        }
         else
         {
             _formatSelect.Enabled = false;
             _formatLabel.Visible = false;
             _formatSelect.Visible = false;
         }
+
+        bool sizeRelevant = mode != ConversionMode.ModelToTmb;
+        _sizeSelect.Visible = sizeRelevant;
+        if (_sizeLabel is not null) _sizeLabel.Visible = sizeRelevant;
 
         bool astcSelected = (mode is ConversionMode.PngToTtx or ConversionMode.TtxToTtx) &&
             _formatSelect.SelectedIndex >= 7;
@@ -790,6 +817,8 @@ internal sealed class MainForm : Form
             ModelFlipV = _flipCheck.Checked,
             ModelYUp = _yUpCheck.Checked,
             ModelSubstance = _spCheck.Checked,
+            ModelTextureFormat = SelectedTtxFormat,
+            ModelImportFlipV = _flipCheck.Checked,
             AstcQuality = _qualitySelect.SelectedIndex switch
             {
                 0 => AeroflyConv.Core.Codecs.AstcQuality.Fast,

@@ -106,6 +106,28 @@ a350_1000_textures/        every referenced texture converted to PNG
 
 **For Substance Painter**, use `--sp`: textures are written flat next to the OBJ and named after the material — `ext05_basecolor.png`, `ext05_normal.png`, `ext05_specular.png`… which is what SP expects when you drag a texture set in.
 
+### Model import (OBJ → TMB)
+
+`HorizonConverter model.obj -m obj2tmb`
+
+* Every `o` / `g` group becomes one TMB part; the object name is kept (only `A-Z a-z 0-9 _ - .`
+  survive, duplicates get a `_2` suffix, and the parts report lists them all).
+* Materials become TMB materials with `shader_hint "standard exterior"` - the value the game
+  ships. `--shader-hint` overrides it (for example `glass exterior`).
+* Textures referenced by the MTL (`map_Kd`, `map_Ka`, `map_Ks`, `map_Bump`) are converted to TTX
+  next to the model in `<name>_textures/`, using the format chosen with `--tmb-format`
+  (default: DXT1/DXT5 auto).
+* UVs are flipped (`v = 1 - v`) and the winding is reversed, which is what Aerofly expects;
+  `--no-import-flip` disables both.
+* The writer verifies itself: it reads the file back and fails if any part disappeared
+  (`round-trip check failed`). The summary prints the part/triangle/material/texture counts.
+
+Round-trip check used during development: A350-1000 (296 parts, 246,663 triangles) → OBJ → TMB
+keeps the part names and their order, and the bounding box is bit-identical.
+
+Known limits: OBJ only for now, one shader hint for the whole model, and no animations or
+per-part tags (static scenery and static aircraft parts only).
+
 ## Android app
 
 - Package `com.horizonconverter.app`, label **Horizon Converter**, identical converter core.

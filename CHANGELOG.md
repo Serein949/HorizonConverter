@@ -1,3 +1,19 @@
+## [1.1] - 2026-11-28
+
+### Added
+
+* **OBJ → TMB model import** (`-m obj2tmb`, `--tmb-format`, `--shader-hint`,
+  `--no-import-flip`): one part per OBJ object with the name preserved, materials written with
+  `shader_hint "standard exterior"`, textures converted to TTX in `<name>_textures/`, UV flip and
+  winding reversal applied, and a read-back check that fails if parts go missing.
+  Desktop GUI: 3D → OBJ → TMB.
+* Verified by exporting the A350-1000 model to OBJ and importing it back: same 296 part names in
+  the same order, identical bounding box, 246,663 triangles.
+
+### Removed
+
+* The experimental livery preview renderer was dropped before release; it is not part of 1.1.
+
 # 更新日志 / Changelog
 
 `AeroflyConv` ── `RishiK-06/AeroflyFS-Native-Converter` 的 C# 重写版。

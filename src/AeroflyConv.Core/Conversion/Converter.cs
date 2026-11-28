@@ -23,6 +23,7 @@ public enum ConversionMode
     AudioToTsb,
     TtxToTtx,
     TmbToObj,
+    ModelToTmb,
     Auto,
 }
 
@@ -96,6 +97,15 @@ public sealed class ConvertOptions
     /// <summary>Model export: flat PNGs next to the OBJ, named &lt;material&gt;_basecolor.png (Substance Painter friendly).</summary>
     public bool ModelSubstance { get; set; }
 
+    /// <summary>Texture format written next to an imported model (dxt1 / dxt5 / type_rgba / astc6x6 ...).</summary>
+    public string ModelTextureFormat { get; set; } = TextureFormats.AutoDxt;
+
+    /// <summary>Flip v when importing a model (OBJ has v=0 at the bottom, Aerofly at the top).</summary>
+    public bool ModelImportFlipV { get; set; } = true;
+
+    /// <summary>Shader hint written into imported materials ("standard exterior" is what the game uses).</summary>
+    public string ModelShaderHint { get; set; } = "standard exterior";
+
     /// <summary>Set by <see cref="Converter.ConvertAll"/> so folder conversions mirror their layout.</summary>
     public string? MirrorRoot { get; set; }
 
@@ -131,6 +141,7 @@ public static class Converter
         ConversionMode.AudioToTsb => [".mp3", ".ogg", ".wav"],
         ConversionMode.TtxToTtx => [".ttx"],
         ConversionMode.TmbToObj => [".tmb", ".tmo"],
+        ConversionMode.ModelToTmb => [".obj"],
         _ => [],
     };
 
@@ -177,6 +188,7 @@ public static class Converter
         ConversionMode.AudioToTsb => ".tsb",
         ConversionMode.TtxToTtx => ".ttx",
         ConversionMode.TmbToObj => ".obj",
+        ConversionMode.ModelToTmb => ".tmb",
         _ => ".out",
     };
 
@@ -347,6 +359,7 @@ public static class Converter
             ConversionMode.AudioToTsb => AudioToTsb(input, output, log),
             ConversionMode.TtxToTtx => TtxToTtx(input, output, options, log),
             ConversionMode.TmbToObj => TmbToObj(input, output, options, log),
+            ConversionMode.ModelToTmb => ObjToTmb(input, output, options, log),
             _ => throw new AeroflyFormatException($"cannot detect a conversion for {Path.GetFileName(input)}"),
         };
 
@@ -759,6 +772,60 @@ public static class Converter
         return summary;
     }
 
+    /// <summary>OBJ (+MTL +images) -> Aerofly .tmb with a sibling texture folder of .ttx files.</summary>
+    private static string ObjToTmb(string input, string output, ConvertOptions options, Action<string>? log)
+    {
+        log?.Invoke($"Reading {Path.GetFileName(input)} ...");
+        ObjImportResult imported = ObjImporter.Read(input, new ObjImportOptions
+        {
+            FlipV = options.ModelImportFlipV,
+            ShaderHint = options.ModelShaderHint,
+            ReverseWinding = true,
+            BuildCollision = true,
+            Log = log,
+        });
+        if (imported.Scene.Geometries.Count == 0)
+            throw new AeroflyFormatException("no faces in this OBJ (only .obj with f/v/vt/vn is supported)");
+
+        string outDirectory = Path.GetDirectoryName(Path.GetFullPath(output))!;
+        Directory.CreateDirectory(outDirectory);
+
+        int textures = 0;
+        if (options.ModelTextures && imported.Textures.Count > 0)
+        {
+            string textureFolder = Path.Combine(outDirectory, Path.GetFileNameWithoutExtension(output) + "_textures");
+            Directory.CreateDirectory(textureFolder);
+            foreach (ObjTexture texture in imported.Textures)
+            {
+                (byte[] rgba, int width, int height) = ImageIo.LoadRgba(texture.Path);
+                string format = options.ModelTextureFormat;
+                if (format == TextureFormats.AutoDxt)
+                    format = HasAlpha(rgba, width, height) ? "type_rgba_s3tc_dxt5" : "type_rgb_s3tc_dxt1";
+                format = TextureFormats.Canonical(format);
+                TtxFile.EncodeResult encoded = TtxFile.Encode(rgba, width, height, format, flip: false, compress: options.CompressTtx);
+                File.WriteAllBytes(Path.Combine(textureFolder, texture.Name + ".ttx"), encoded.Data);
+                textures++;
+                log?.Invoke($"texture {texture.Name}: {width}x{height} {encoded.Format} {encoded.Data.Length:N0} bytes");
+            }
+        }
+
+        byte[] tmb = imported.Scene.ToTmb(compress: options.CompressTtx);
+        File.WriteAllBytes(output, tmb);
+
+        // Read our own output back: catches container/layout mistakes without launching the game.
+        TmbScene verify = TmbReader.FromNodes(TmTree.Parse(TmCompress.InflateFile(tmb)));
+        var missing = imported.Scene.Geometries
+            .Select(g => g.Name)
+            .Where(name => !verify.Geometries.Any(v => string.Equals(v.Name, name, StringComparison.Ordinal)))
+            .ToList();
+        if (missing.Count > 0)
+            throw new AeroflyFormatException($"round-trip check failed, parts missing after write: {string.Join(", ", missing.Take(5))}");
+
+        string summary = $"{imported.Parts} parts, {imported.Triangles:N0} triangles, " +
+                         $"{imported.Scene.Materials.Count} materials, {textures} textures, {tmb.Length:N0} bytes" +
+                         $" (round-trip verified: {verify.Geometries.Count} parts)";
+        return summary;
+    }
     /// <summary>Metadata-only description of a file (used by --info).</summary>
     public static string Describe(string input)
     {
