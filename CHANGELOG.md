@@ -8,6 +8,12 @@
 * Textures are written next to the `.tmb` by default (`--texture-subdir` for the old layout),
   matching every shipped aircraft; overwrites are reported.
 
+* The TMB writer now uses each patch's own `vertex_attrib_size` / `vertex_attrib_offset`
+  (the static default silently ignored them) and validates that they add up to `vf_size`.
+* Part tags longer than the 8-byte slot shipped models use are rejected instead of written;
+  `--tag` and `--no-collision` added.
+* glTF import falls back to `TEXCOORD_1` when `TEXCOORD_0` is absent.
+
 ## [1.1] - 2026-11-28
 
 ### Added

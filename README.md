@@ -137,8 +137,10 @@ Round-trip check used during development: A350-1000 (296 parts, 246,663 triangle
 keeps the part names and their order, and the bounding box is bit-identical.
 
 Known limits: OBJ and glTF 2.0 only (no FBX/DAE), one shader hint for the whole model, and no
-animations or per-part tags (static scenery and static aircraft parts only). glTF triangle strips /
-fans and morph targets are skipped.
+animations (static scenery and static aircraft parts only). glTF triangle strips / fans, sparse
+accessors and morph targets are skipped; metallic/roughness and `alphaMode` are not turned into
+material uniforms. Part tags default to the empty tag every shipped model uses and are capped at
+8 bytes (`--tag`, `--no-collision`).
 
 ## Android app
 

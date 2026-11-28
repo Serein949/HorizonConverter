@@ -47,6 +47,8 @@ public sealed class TmbGeometry
 {
     public int Id;
     public string Name = "";
+    /// <summary>Shipped models carry an empty tag; longer values change the payload size and may
+    /// make the engine reject the file, so they are rejected instead of silently written.</summary>
     public string Tag = "";
     /// <summary>Row-major 4x4 transform, usually the identity.</summary>
     public double[] Matrix =
@@ -115,6 +117,9 @@ public sealed class TmbScene
             TmNode g = TmTree.Container("pointer_list_tmxglgeometry", "geometry_list");
             g.Add(TmTree.Leaf("int32", "id", TmTree.Int32Payload(geometry.Id)));
             g.Add(TmTree.StringLeaf("string8u", "name", geometry.Name));
+            if (System.Text.Encoding.ASCII.GetByteCount(geometry.Tag) > 8)
+                throw new AeroflyFormatException(
+                    $"tag '{geometry.Tag}' is longer than 8 bytes; shipped models only carry an empty 8-byte tag");
             g.Add(TmTree.StringLeaf("string8u", "tag", geometry.Tag));
             g.Add(TmTree.Leaf("matrix4_float64", "matrix", TmTree.DoublesPayload(geometry.Matrix)));
 
@@ -130,8 +135,13 @@ public sealed class TmbScene
                 p.Add(TmTree.Leaf("uint32", "num_faces", TmTree.UInt32Payload((uint)patch.NumFaces)));
                 p.Add(TmTree.Leaf("int32", "material_id", TmTree.Int32Payload(patch.MaterialId)));
                 p.Add(TmTree.Leaf("int32", "vf_size", TmTree.Int32Payload(patch.VertexSize)));
-                p.Add(TmTree.Leaf("int32", "vertex_attrib_size", TmTree.Int32sPayload(VertexAttribSize)));
-                p.Add(TmTree.Leaf("int32", "vertex_attrib_offset", TmTree.Int32sPayload(VertexAttribOffset)));
+                int[] attribSize = patch.AttribSize is { Length: 8 } ? patch.AttribSize : VertexAttribSize;
+                int[] attribOffset = patch.AttribOffset is { Length: 8 } ? patch.AttribOffset : VertexAttribOffset;
+                if (patch.VertexSize != attribSize.Sum())
+                    throw new AeroflyFormatException(
+                        $"patch attribute sizes sum to {attribSize.Sum()} but vf_size is {patch.VertexSize}");
+                p.Add(TmTree.Leaf("int32", "vertex_attrib_size", TmTree.Int32sPayload(attribSize)));
+                p.Add(TmTree.Leaf("int32", "vertex_attrib_offset", TmTree.Int32sPayload(attribOffset)));
                 p.Add(ValueNode("float32", "vertices", TmTree.Floats32Payload(patch.Vertices)));
                 p.Add(ValueNode("uint32", "index_list", TmTree.UInt32sPayload(patch.Indices)));
                 p.Add(ValueNode("uint32", "strip_index_list", TmTree.UInt32sPayload([])));

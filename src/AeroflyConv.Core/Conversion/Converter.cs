@@ -106,6 +106,10 @@ public sealed class ConvertOptions
     public bool ModelTextureSubdir { get; set; }
     /// <summary>OBJ only: treat the source as Y-up (Blender/Max/Maya default) and rotate it to Aerofly's Z-up.</summary>
     public bool ModelSourceYUp { get; set; } = true;
+    /// <summary>Tag written into every imported part (max 8 bytes; shipped models use none).</summary>
+    public string ModelTag { get; set; } = "";
+    /// <summary>Emit a collision mesh per part (default on; the engine uses it for contacts).</summary>
+    public bool ModelBuildCollision { get; set; } = true;
 
     /// <summary>Shader hint written into imported materials ("standard exterior" is what the game uses).</summary>
     public string ModelShaderHint { get; set; } = "standard exterior";
@@ -785,8 +789,9 @@ public static class Converter
             FlipV = options.ModelImportFlipV,
             ShaderHint = options.ModelShaderHint,
             SourceYUp = options.ModelSourceYUp,
+            DefaultTag = options.ModelTag ?? "",
+            BuildCollision = options.ModelBuildCollision,
             ReverseWinding = true,
-            BuildCollision = true,
             Log = log,
         };
         string extension = Path.GetExtension(input).ToLowerInvariant();
@@ -797,6 +802,9 @@ public static class Converter
         };
         if (imported.Scene.Geometries.Count == 0)
             throw new AeroflyFormatException($"no triangle geometry found in {Path.GetFileName(input)}");
+
+        if (!string.IsNullOrEmpty(options.ModelTag))
+            log?.Invoke($"note: tag '{options.ModelTag}' is written to every part; shipped models carry an empty tag");
 
         string outDirectory = Path.GetDirectoryName(Path.GetFullPath(output))!;
         Directory.CreateDirectory(outDirectory);
