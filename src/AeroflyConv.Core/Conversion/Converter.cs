@@ -141,7 +141,7 @@ public static class Converter
         ConversionMode.AudioToTsb => [".mp3", ".ogg", ".wav"],
         ConversionMode.TtxToTtx => [".ttx"],
         ConversionMode.TmbToObj => [".tmb", ".tmo"],
-        ConversionMode.ModelToTmb => [".obj"],
+        ConversionMode.ModelToTmb => [".obj", ".gltf", ".glb"],
         _ => [],
     };
 
@@ -359,7 +359,7 @@ public static class Converter
             ConversionMode.AudioToTsb => AudioToTsb(input, output, log),
             ConversionMode.TtxToTtx => TtxToTtx(input, output, options, log),
             ConversionMode.TmbToObj => TmbToObj(input, output, options, log),
-            ConversionMode.ModelToTmb => ObjToTmb(input, output, options, log),
+            ConversionMode.ModelToTmb => ModelToTmb(input, output, options, log),
             _ => throw new AeroflyFormatException($"cannot detect a conversion for {Path.GetFileName(input)}"),
         };
 
@@ -772,20 +772,26 @@ public static class Converter
         return summary;
     }
 
-    /// <summary>OBJ (+MTL +images) -> Aerofly .tmb with a sibling texture folder of .ttx files.</summary>
-    private static string ObjToTmb(string input, string output, ConvertOptions options, Action<string>? log)
+    /// <summary>OBJ / glTF (+materials +images) -> Aerofly .tmb with a sibling folder of .ttx files.</summary>
+    private static string ModelToTmb(string input, string output, ConvertOptions options, Action<string>? log)
     {
         log?.Invoke($"Reading {Path.GetFileName(input)} ...");
-        ObjImportResult imported = ObjImporter.Read(input, new ObjImportOptions
+        var importOptions = new ModelImportOptions
         {
             FlipV = options.ModelImportFlipV,
             ShaderHint = options.ModelShaderHint,
             ReverseWinding = true,
             BuildCollision = true,
             Log = log,
-        });
+        };
+        string extension = Path.GetExtension(input).ToLowerInvariant();
+        ModelImportResult imported = extension switch
+        {
+            ".gltf" or ".glb" => GltfImporter.Read(input, importOptions),
+            _ => ObjImporter.Read(input, importOptions),
+        };
         if (imported.Scene.Geometries.Count == 0)
-            throw new AeroflyFormatException("no faces in this OBJ (only .obj with f/v/vt/vn is supported)");
+            throw new AeroflyFormatException($"no triangle geometry found in {Path.GetFileName(input)}");
 
         string outDirectory = Path.GetDirectoryName(Path.GetFullPath(output))!;
         Directory.CreateDirectory(outDirectory);
@@ -795,9 +801,11 @@ public static class Converter
         {
             string textureFolder = Path.Combine(outDirectory, Path.GetFileNameWithoutExtension(output) + "_textures");
             Directory.CreateDirectory(textureFolder);
-            foreach (ObjTexture texture in imported.Textures)
+            foreach (ModelTexture texture in imported.Textures)
             {
-                (byte[] rgba, int width, int height) = ImageIo.LoadRgba(texture.Path);
+                (byte[] rgba, int width, int height) = texture.Bytes is { Length: > 0 } embedded
+                    ? ImageIo.LoadRgbaBytes(embedded, texture.Name)
+                    : ImageIo.LoadRgba(texture.Path!);
                 string format = options.ModelTextureFormat;
                 if (format == TextureFormats.AutoDxt)
                     format = HasAlpha(rgba, width, height) ? "type_rgba_s3tc_dxt5" : "type_rgb_s3tc_dxt1";

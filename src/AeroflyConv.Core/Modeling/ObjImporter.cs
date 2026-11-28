@@ -6,9 +6,9 @@ namespace AeroflyConv.Core.Modeling;
 
 /// <summary>A texture referenced by an imported material: <paramref name="Name"/> is the Aerofly
 /// texture name (no extension), <paramref name="Path"/> the file it came from.</summary>
-public sealed record ObjTexture(string Name, string Path);
+public sealed record ModelTexture(string Name, string? Path, byte[]? Bytes = null);
 
-public sealed class ObjImportOptions
+public sealed class ModelImportOptions
 {
     /// <summary>OBJ puts v=0 at the bottom, Aerofly samples from the top edge.</summary>
     public bool FlipV { get; set; } = true;
@@ -28,10 +28,10 @@ public sealed class ObjImportOptions
     public Action<string>? Log { get; set; }
 }
 
-public sealed class ObjImportResult
+public sealed class ModelImportResult
 {
     public TmbScene Scene { get; } = new();
-    public List<ObjTexture> Textures { get; } = [];
+    public List<ModelTexture> Textures { get; } = [];
     public List<string> Warnings { get; } = [];
     public int Parts => Scene.Geometries.Count;
     public int Triangles => Scene.TriangleCount;
@@ -64,7 +64,7 @@ public static class ObjImporter
         public string? Ambient;
     }
 
-    public static ObjImportResult Read(string objPath, ObjImportOptions options)
+    public static ModelImportResult Read(string objPath, ModelImportOptions options)
     {
         string folder = Path.GetDirectoryName(Path.GetFullPath(objPath)) ?? ".";
         var source = new Source();
@@ -108,7 +108,7 @@ public static class ObjImporter
         foreach (string mtl in mtlFiles)
             ParseMtl(Path.Combine(folder, mtl), materials, options);
 
-        var result = new ObjImportResult();
+        var result = new ModelImportResult();
         string shaderHint = string.IsNullOrWhiteSpace(options.ShaderHint) ? "standard exterior" : options.ShaderHint;
 
         // Materials first: the scene keeps one slot per material name used by any patch.
@@ -145,7 +145,7 @@ public static class ObjImporter
     }
 
     private static void AddFace(Source source, Dictionary<string, Dictionary<string, List<int[]>>> groups,
-        List<string> order, string[] parts, ObjImportOptions options)
+        List<string> order, string[] parts, ModelImportOptions options)
     {
         string objectName = source.CurrentObject.Length == 0 ? "default" : Sanitise(source.CurrentObject);
         string material = source.CurrentMaterial.Length == 0 ? "default" : source.CurrentMaterial;
@@ -184,7 +184,7 @@ public static class ObjImporter
     }
 
     private static TmbPatch BuildPatch(Source source, List<int[]> tris, int materialIndex,
-        ObjImportOptions options, TmbGeometry geometry, List<string> warnings)
+        ModelImportOptions options, TmbGeometry geometry, List<string> warnings)
     {
         var map = new Dictionary<(int, int, int), int>(tris.Count);
         var verts = new List<float>(tris.Count * 8);
@@ -281,7 +281,7 @@ public static class ObjImporter
     }
 
     private static TmbMaterial BuildMaterial(string name, Dictionary<string, MaterialInfo> materials,
-        string folder, List<ObjTexture> textures, string shaderHint)
+        string folder, List<ModelTexture> textures, string shaderHint)
     {
         var material = new TmbMaterial { Name = name, ShaderHint = shaderHint };
         if (!materials.TryGetValue(name, out MaterialInfo? info)) return material;
@@ -294,18 +294,18 @@ public static class ObjImporter
     }
 
     private static void AddChannel(TmbMaterial material, string channel, string? file,
-        string folder, List<ObjTexture> textures)
+        string folder, List<ModelTexture> textures)
     {
         if (string.IsNullOrWhiteSpace(file)) return;
         string path = Path.IsPathRooted(file) ? file : Path.Combine(folder, file.Replace('\\', Path.DirectorySeparatorChar));
         if (!File.Exists(path)) return;
         string name = Sanitise(Path.GetFileNameWithoutExtension(path));
         if (!textures.Any(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
-            textures.Add(new ObjTexture(name, path));
+            textures.Add(new ModelTexture(name, path));
         material.Textures.Add(new TmbTextureRef { Channel = channel, Name = name });
     }
 
-    private static void ParseMtl(string path, Dictionary<string, MaterialInfo> materials, ObjImportOptions options)
+    private static void ParseMtl(string path, Dictionary<string, MaterialInfo> materials, ModelImportOptions options)
     {
         if (!File.Exists(path)) { options.Log?.Invoke($"mtl not found: {path}"); return; }
         MaterialInfo? current = null;

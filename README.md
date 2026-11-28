@@ -106,9 +106,18 @@ a350_1000_textures/        every referenced texture converted to PNG
 
 **For Substance Painter**, use `--sp`: textures are written flat next to the OBJ and named after the material — `ext05_basecolor.png`, `ext05_normal.png`, `ext05_specular.png`… which is what SP expects when you drag a texture set in.
 
-### Model import (OBJ → TMB)
+### Model import (OBJ / glTF → TMB)
 
 `HorizonConverter model.obj -m obj2tmb`
+`HorizonConverter model.gltf -m obj2tmb`
+`HorizonConverter model.glb  -m obj2tmb`
+
+glTF 2.0 (`.gltf` + `.bin`, or a single-file `.glb`) is read with its node hierarchy, so every node
+that carries a mesh becomes one part with the node name. Embedded textures (GLB buffer views or
+`data:` URIs) are decoded in memory, external ones are read from disk. The glTF Y-up orientation is
+rotated into the Z-up layout Aerofly uses; PBR maps are mapped onto Aerofly channels
+(`baseColor` → diffuse, `normal` → normal, `metallicRoughness` → specular,
+`occlusion` → ambient, `emissive` → light).
 
 * Every `o` / `g` group becomes one TMB part; the object name is kept (only `A-Z a-z 0-9 _ - .`
   survive, duplicates get a `_2` suffix, and the parts report lists them all).
@@ -125,8 +134,9 @@ a350_1000_textures/        every referenced texture converted to PNG
 Round-trip check used during development: A350-1000 (296 parts, 246,663 triangles) → OBJ → TMB
 keeps the part names and their order, and the bounding box is bit-identical.
 
-Known limits: OBJ only for now, one shader hint for the whole model, and no animations or
-per-part tags (static scenery and static aircraft parts only).
+Known limits: OBJ and glTF 2.0 only (no FBX/DAE), one shader hint for the whole model, and no
+animations or per-part tags (static scenery and static aircraft parts only). glTF triangle strips /
+fans and morph targets are skipped.
 
 ## Android app
 

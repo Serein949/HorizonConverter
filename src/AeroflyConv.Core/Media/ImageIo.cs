@@ -18,6 +18,10 @@ public static class ImageIo
     /// </summary>
     public static Func<string, (byte[] Rgba, int Width, int Height)>? Decoder;
 
+    /// <summary>Optional decoder for images that only exist in memory (glTF embedded textures).
+    /// The host registers it together with <see cref="Decoder"/>.</summary>
+    public static Func<byte[], (byte[] Rgba, int Width, int Height)>? BytesDecoder;
+
     public static (byte[] Rgba, int Width, int Height) LoadRgba(string path)
     {
         Func<string, (byte[] Rgba, int Width, int Height)>? decoder = Decoder;
@@ -42,8 +46,31 @@ public static class ImageIo
         }
     }
 
-    public static bool HasUsefulAlpha(ReadOnlySpan<byte> rgba)
+    /// <summary>Decodes an image that only exists in memory (glTF embedded texture).</summary>
+    public static (byte[] Rgba, int Width, int Height) LoadRgbaBytes(byte[] data, string name)
     {
+        Func<byte[], (byte[] Rgba, int Width, int Height)>? decoder = BytesDecoder;
+        if (decoder is null)
+            throw new AeroflyFormatException("no in-memory image decoder registered (host did not call ImageIo.BytesDecoder)");
+
+        try
+        {
+            (byte[] rgba, int width, int height) = decoder(data);
+            if (width <= 0 || height <= 0 || rgba.Length < width * height * 4)
+                throw new AeroflyFormatException($"decoder returned an empty image for {name}");
+            return (rgba, width, height);
+        }
+        catch (AeroflyFormatException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw new AeroflyFormatException($"cannot read embedded image {name}: {ex.Message}", ex);
+        }
+    }
+
+    public static bool HasUsefulAlpha(ReadOnlySpan<byte> rgba)    {
         for (int i = 3; i < rgba.Length; i += 4)
             if (rgba[i] < 255) return true;
         return false;

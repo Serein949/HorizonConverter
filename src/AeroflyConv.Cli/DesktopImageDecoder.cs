@@ -9,11 +9,27 @@ namespace AeroflyConv.Desktop;
 /// </summary>
 public static class DesktopImageDecoder
 {
-    public static void Install() => AeroflyConv.Core.Media.ImageIo.Decoder = Decode;
+    public static void Install()
+    {
+        AeroflyConv.Core.Media.ImageIo.Decoder = Decode;
+        AeroflyConv.Core.Media.ImageIo.BytesDecoder = DecodeBytes;
+    }
 
     public static (byte[] Rgba, int Width, int Height) Decode(string path)
     {
         using var source = new Bitmap(path);
+        return Convert(source);
+    }
+
+    public static (byte[] Rgba, int Width, int Height) DecodeBytes(byte[] data)
+    {
+        using var stream = new MemoryStream(data, writable: false);
+        using var source = new Bitmap(stream);
+        return Convert(source);
+    }
+
+    private static (byte[] Rgba, int Width, int Height) Convert(Bitmap source)
+    {
         int width = source.Width, height = source.Height;
         using var canvas = new Bitmap(width, height, PixelFormat.Format32bppArgb);
         using (Graphics graphics = Graphics.FromImage(canvas))

@@ -564,7 +564,7 @@ internal sealed class MainForm : Form
                 "Wraps any audio into an Aerofly TSB sound container"),
             ConversionMode.TmbToObj => ("Drag && drop .tmb models here",
                 "3D model to OBJ + MTL with every part named and its textures matched automatically"),
-            ConversionMode.ModelToTmb => ("Drag && drop .obj models here (+ .mtl and textures)",
+            ConversionMode.ModelToTmb => ("Drag && drop .obj / .gltf / .glb models here (+ textures)",
                 "Builds a .tmb model: one part per OBJ object, textures converted to TTX next to it"),
             ConversionMode.TsbToWav => ("Drag && drop .tsb sounds here", "Mono / stereo PCM containers to WAV"),
             ConversionMode.WavToTsb => ("Drag && drop .wav files here", "Uncompressed PCM WAV to TSB"),

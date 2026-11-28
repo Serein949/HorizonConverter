@@ -2,13 +2,16 @@
 
 ### Added
 
-* **OBJ → TMB model import** (`-m obj2tmb`, `--tmb-format`, `--shader-hint`,
+* **OBJ / glTF → TMB model import** (`-m obj2tmb`, `--tmb-format`, `--shader-hint`,
   `--no-import-flip`): one part per OBJ object with the name preserved, materials written with
   `shader_hint "standard exterior"`, textures converted to TTX in `<name>_textures/`, UV flip and
   winding reversal applied, and a read-back check that fails if parts go missing.
   Desktop GUI: 3D → OBJ → TMB.
+* **glTF 2.0 / GLB input**: node hierarchy flattened into parts (names preserved), embedded and
+  external textures, Y-up rotated to Z-up, PBR maps mapped to Aerofly channels.
 * Verified by exporting the A350-1000 model to OBJ and importing it back: same 296 part names in
-  the same order, identical bounding box, 246,663 triangles.
+  the same order, identical bounding box, 246,663 triangles - and again through Blender's glTF
+  exporter (296 parts, identical names, identical bounding box).
 
 ### Removed
 

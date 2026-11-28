@@ -287,6 +287,7 @@ internal static class Program
               .png .jpg .bmp .gif      -> TTX (texture)
               .ttc                      -> PNG (scenery tile)
               .tmb                      -> OBJ (3D model + MTL + textures)
+              .obj .gltf .glb           -> TMB (3D model import, with -m obj2tmb)
               .tsb                      -> WAV
               .wav                      -> TSB
               .mp3 .ogg .wav            -> WAV
