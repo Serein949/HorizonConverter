@@ -1,3 +1,18 @@
+### Fixed after second review
+
+* OBJ collision hulls are built from the written vertex buffers, so they follow the Y-up to Z-up
+  rotation; a 1e-4 bounds check fails fast if hull and geometry ever drift apart again.
+* Part tags are rejected when non-empty (the writer would emit a 16-byte payload where every
+  shipped model has 8); `--tag` is gone.
+* Missing glTF images warn and are no longer cached, so another material referencing the same
+  image does not get a texture reference to a `.ttx` that will never exist.
+* glTF image URIs are unescaped before being turned into a path (`%20` etc.).
+* The read-back check compares parts by index and face count instead of by name, which no longer
+  reports false failures for sanitised duplicate names.
+* Duplicate part names and empty collision hulls are warnings, matching the shipped data.
+* `tools/TmbCrossCheck` writes the same geometry with the xp2af4 reference writer and reads it
+  back, so writer drift shows up without launching the game.
+
 ### Fixed after review
 
 * glTF integer accessors honour `normalized` (Blender "compressed" exports no longer produce

@@ -139,9 +139,6 @@ internal static class Program
                 case "--obj-keep-axis":
                     options.ModelSourceYUp = false;
                     break;
-                case "--tag":
-                    options.ModelTag = RequireArg(args, ref i, arg);
-                    break;
                 case "--no-collision":
                     options.ModelBuildCollision = false;
                     break;
@@ -346,8 +343,7 @@ internal static class Program
                                     default rotates Y-up sources to Z-up
                 --shader-hint <h>   obj2tmb: shader for every material (default "standard exterior";
                                     use "glass exterior" for transparent parts)
-                --tag <t>           obj2tmb: tag for every part (max 8 bytes; shipped models use none)
-                --no-collision      obj2tmb: skip the per-part collision mesh
+                              --no-collision      obj2tmb: skip the per-part collision mesh
                                       (ready for Substance Painter texture sets)
                   --zoom <n>          TTC header "extra"/zoom (default: from map_N_ name)
                   --no-overwrite      skip files that already exist

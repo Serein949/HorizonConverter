@@ -7,6 +7,7 @@ namespace AeroflyConv.Desktop;
 /// Windows image decoding through GDI+ (part of the OS, MIT-licensed wrapper).
 /// Supports PNG / JPEG / BMP / GIF / TIFF; WebP and TGA are not available here.
 /// </summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
 public static class DesktopImageDecoder
 {
     public static void Install()

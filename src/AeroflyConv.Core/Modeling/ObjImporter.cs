@@ -139,7 +139,7 @@ public static class ObjImporter
 
             if (geometry.Patches.Count == 0) continue;
             result.Scene.Geometries.Add(geometry);
-            if (options.BuildCollision) BuildCollision(source, groups[objectName], geometry);
+            if (options.BuildCollision) CollisionBuilder.Build(geometry, result.Warnings);
         }
 
         result.Warnings.Insert(0, $"{result.Parts} parts, {result.Triangles:N0} triangles, " +
@@ -269,31 +269,6 @@ public static class ObjImporter
         target[0] = nx / len;
         target[1] = ny / len;
         target[2] = nz / len;
-    }
-
-    private static void BuildCollision(Source source,
-        Dictionary<string, List<int[]>> byMaterial, TmbGeometry geometry)
-    {
-        var lookup = new Dictionary<(float, float, float), uint>();
-        var points = new List<float>();
-        var faces = new List<uint>();
-        foreach (var tris in byMaterial.Values)
-            foreach (int[] corner in tris)
-            {
-                double[] p = source.Positions[corner[0]];
-                var key = ((float)p[0], (float)p[1], (float)p[2]);
-                if (!lookup.TryGetValue(key, out uint index))
-                {
-                    index = (uint)(points.Count / 3);
-                    lookup[key] = index;
-                    points.Add(key.Item1);
-                    points.Add(key.Item2);
-                    points.Add(key.Item3);
-                }
-                faces.Add(index);
-            }
-        geometry.CollisionPoints.AddRange(points);
-        geometry.CollisionIndices.AddRange(faces);
     }
 
     private static TmbMaterial BuildMaterial(string name, Dictionary<string, MaterialInfo> materials,

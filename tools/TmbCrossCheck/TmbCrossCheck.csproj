@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Cross-check harness for the TMB writer. Not part of the solution: it references the
+    xp2af4 reference implementation (a sibling checkout) through a conditional project
+    reference, so a plain `dotnet build AeroflyConv.slnx` never needs it.
+    Usage is documented in Program.cs.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>NU1701;CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AeroflyConv.Core\AeroflyConv.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)..\..\..\xp2af4\src\Xp2Af4\Xp2Af4.csproj')">
+    <HasXp2Af4>true</HasXp2Af4>
+    <DefineConstants>$(DefineConstants);HAS_XP2AF4</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(HasXp2Af4)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\..\xp2af4\src\Xp2Af4\Xp2Af4.csproj" />
+  </ItemGroup>
+
+</Project>

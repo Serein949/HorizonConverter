@@ -139,8 +139,10 @@ keeps the part names and their order, and the bounding box is bit-identical.
 Known limits: OBJ and glTF 2.0 only (no FBX/DAE), one shader hint for the whole model, and no
 animations (static scenery and static aircraft parts only). glTF triangle strips / fans, sparse
 accessors and morph targets are skipped; metallic/roughness and `alphaMode` are not turned into
-material uniforms. Part tags default to the empty tag every shipped model uses and are capped at
-8 bytes (`--tag`, `--no-collision`).
+material uniforms. Part tags are not writable: every shipped model stores an empty 8-byte tag and
+any text would change that payload layout, so the writer rejects non-empty tags. `--no-collision`
+skips the hull. Duplicate part names are kept and reported as warnings, since shipped models
+contain duplicates too.
 
 ## Android app
 

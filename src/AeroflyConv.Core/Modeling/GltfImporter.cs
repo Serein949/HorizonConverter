@@ -88,7 +88,7 @@ public static class GltfImporter
                 {
                     mi = result.Scene.Materials.Count;
                     materialIndex[material] = mi;
-                    result.Scene.Materials.Add(BuildMaterial(doc, material, shaderHint, result.Textures, imageNames, imageElements));
+                    result.Scene.Materials.Add(BuildMaterial(doc, material, shaderHint, result.Textures, imageNames, imageElements, result.Warnings));
                 }
                 TmbPatch patch = BuildPatch(byMaterial[material], mi, world, options, geometry.Name, result.Warnings);
                 if (patch.NumFaces > 0) geometry.Patches.Add(patch);
@@ -97,7 +97,7 @@ public static class GltfImporter
             partIndex++;
             if (geometry.Patches.Count == 0) continue;
             result.Scene.Geometries.Add(geometry);
-            if (options.BuildCollision) BuildCollision(geometry);
+            if (options.BuildCollision) CollisionBuilder.Build(geometry, result.Warnings);
         }
 
         result.Warnings.Insert(0, $"{result.Parts} parts, {result.Triangles:N0} triangles, " +
@@ -489,33 +489,11 @@ public static class GltfImporter
         };
     }
 
-    private static void BuildCollision(TmbGeometry geometry)
-    {
-        var lookup = new Dictionary<(float, float, float), uint>();
-        var points = new List<float>();
-        var faces = new List<uint>();
-        foreach (TmbPatch patch in geometry.Patches)
-            for (int i = 0; i + 7 < patch.Vertices.Length; i += 8)
-            {
-                var key = (patch.Vertices[i], patch.Vertices[i + 1], patch.Vertices[i + 2]);
-                if (!lookup.TryGetValue(key, out uint index))
-                {
-                    index = (uint)(points.Count / 3);
-                    lookup[key] = index;
-                    points.Add(key.Item1);
-                    points.Add(key.Item2);
-                    points.Add(key.Item3);
-                }
-                faces.Add(index);
-            }
-        geometry.CollisionPoints.AddRange(points);
-        geometry.CollisionIndices.AddRange(faces);
-    }
-
     // ------------------------------------------------------------------ materials
 
     private static TmbMaterial BuildMaterial(Doc doc, int materialIndex, string shaderHint,
-        List<ModelTexture> textures, Dictionary<int, string> imageNames, List<JsonElement> images)
+        List<ModelTexture> textures, Dictionary<int, string> imageNames, List<JsonElement> images,
+        List<string> warnings)
     {
         string name = "default";
         var material = new TmbMaterial { Name = name, ShaderHint = shaderHint };
@@ -527,27 +505,29 @@ public static class GltfImporter
 
         if (source.TryGetProperty("pbrMetallicRoughness", out JsonElement pbr))
         {
-            AddTexture(doc, material, pbr, "baseColorTexture", "diffuse", textures, imageNames, images);
-            AddTexture(doc, material, pbr, "metallicRoughnessTexture", "specular", textures, imageNames, images);
+            AddTexture(doc, material, pbr, "baseColorTexture", "diffuse", textures, imageNames, images, warnings);
+            AddTexture(doc, material, pbr, "metallicRoughnessTexture", "specular", textures, imageNames, images, warnings);
         }
-        AddTexture(doc, material, source, "normalTexture", "normal", textures, imageNames, images);
-        AddTexture(doc, material, source, "occlusionTexture", "ambient", textures, imageNames, images);
-        AddTexture(doc, material, source, "emissiveTexture", "illumination", textures, imageNames, images);
+        AddTexture(doc, material, source, "normalTexture", "normal", textures, imageNames, images, warnings);
+        AddTexture(doc, material, source, "occlusionTexture", "ambient", textures, imageNames, images, warnings);
+        AddTexture(doc, material, source, "emissiveTexture", "illumination", textures, imageNames, images, warnings);
         return material;
     }
 
     private static void AddTexture(Doc doc, TmbMaterial material, JsonElement owner, string property,
-        string channel, List<ModelTexture> textures, Dictionary<int, string> imageNames, List<JsonElement> images)
+        string channel, List<ModelTexture> textures, Dictionary<int, string> imageNames, List<JsonElement> images,
+        List<string> warnings)
     {
         if (!owner.TryGetProperty(property, out JsonElement target)) return;
         if (target.TryGetProperty("index", out JsonElement indexElement) && indexElement.ValueKind == JsonValueKind.Number)
-            AddTextureByIndex(doc, material, indexElement.GetInt32(), channel, textures, imageNames, images);
+            AddTextureByIndex(doc, material, indexElement.GetInt32(), channel, textures, imageNames, images, warnings);
         else if (target.ValueKind == JsonValueKind.Number)
-            AddTextureByIndex(doc, material, target.GetInt32(), channel, textures, imageNames, images);
+            AddTextureByIndex(doc, material, target.GetInt32(), channel, textures, imageNames, images, warnings);
     }
 
     private static void AddTextureByIndex(Doc doc, TmbMaterial material, int textureIndex, string channel,
-        List<ModelTexture> textures, Dictionary<int, string> imageNames, List<JsonElement> images)
+        List<ModelTexture> textures, Dictionary<int, string> imageNames, List<JsonElement> images,
+        List<string> warnings)
     {
         if (textureIndex < 0 || textureIndex >= doc.Textures.Count) return;
         int imageIndex = Int(doc.Textures[textureIndex], "source", -1);
@@ -557,7 +537,6 @@ public static class GltfImporter
         {
             JsonElement image = doc.Images[imageIndex];
             textureName = Sanitise(Name(image) ?? Stem(image) ?? $"texture_{imageIndex}");
-            imageNames[imageIndex] = textureName;
 
             byte[]? bytes = null;
             if (image.TryGetProperty("bufferView", out JsonElement viewElement) && viewElement.ValueKind == JsonValueKind.Number)
@@ -573,13 +552,21 @@ public static class GltfImporter
 
             string? path = null;
             string? uri = image.TryGetProperty("uri", out JsonElement uriElement) ? uriElement.GetString() : null;
-            if (bytes is null) return;
+            if (bytes is null)
+            {
+                // Do not cache the name: a later material pointing at the same broken image must
+                // warn again instead of emitting a TmbTextureRef for a .ttx that will never exist.
+                warnings.Add($"image '{textureName}' could not be read; the texture reference is dropped");
+                return;
+            }
+
             if (uri is not null && !uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             {
-                string local = uri.Replace('/', Path.DirectorySeparatorChar);
+                string local = Uri.UnescapeDataString(uri).Replace('/', Path.DirectorySeparatorChar);
                 path = Path.IsPathRooted(local) ? local : Path.Combine(doc.Folder, local);
             }
 
+            imageNames[imageIndex] = textureName;
             textures.Add(new ModelTexture(textureName!, path, uri is null || uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ? bytes : null));
         }
 

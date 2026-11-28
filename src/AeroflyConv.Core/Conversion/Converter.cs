@@ -106,8 +106,6 @@ public sealed class ConvertOptions
     public bool ModelTextureSubdir { get; set; }
     /// <summary>OBJ only: treat the source as Y-up (Blender/Max/Maya default) and rotate it to Aerofly's Z-up.</summary>
     public bool ModelSourceYUp { get; set; } = true;
-    /// <summary>Tag written into every imported part (max 8 bytes; shipped models use none).</summary>
-    public string ModelTag { get; set; } = "";
     /// <summary>Emit a collision mesh per part (default on; the engine uses it for contacts).</summary>
     public bool ModelBuildCollision { get; set; } = true;
 
@@ -789,7 +787,6 @@ public static class Converter
             FlipV = options.ModelImportFlipV,
             ShaderHint = options.ModelShaderHint,
             SourceYUp = options.ModelSourceYUp,
-            DefaultTag = options.ModelTag ?? "",
             BuildCollision = options.ModelBuildCollision,
             ReverseWinding = true,
             Log = log,
@@ -803,8 +800,14 @@ public static class Converter
         if (imported.Scene.Geometries.Count == 0)
             throw new AeroflyFormatException($"no triangle geometry found in {Path.GetFileName(input)}");
 
-        if (!string.IsNullOrEmpty(options.ModelTag))
-            log?.Invoke($"note: tag '{options.ModelTag}' is written to every part; shipped models carry an empty tag");
+        foreach (string warning in imported.Warnings)
+            log?.Invoke($"warning: {warning}");
+
+        foreach (var duplicate in imported.Scene.Geometries
+                     .GroupBy(g => g.Name, StringComparer.Ordinal)
+                     .Where(group => group.Count() > 1))
+            log?.Invoke($"warning: {duplicate.Count()} parts are named '{duplicate.Key}' " +
+                        "(shipped models contain duplicates too; the engine does not key on the name)");
 
         string outDirectory = Path.GetDirectoryName(Path.GetFullPath(output))!;
         Directory.CreateDirectory(outDirectory);
@@ -840,12 +843,22 @@ public static class Converter
 
         // Read our own output back: catches container/layout mistakes without launching the game.
         TmbScene verify = TmbReader.FromNodes(TmTree.Parse(TmCompress.InflateFile(tmb)));
-        var missing = imported.Scene.Geometries
-            .Select(g => g.Name)
-            .Where(name => !verify.Geometries.Any(v => string.Equals(v.Name, name, StringComparison.Ordinal)))
-            .ToList();
-        if (missing.Count > 0)
-            throw new AeroflyFormatException($"round-trip check failed, parts missing after write: {string.Join(", ", missing.Take(5))}");
+        // Compare by index and triangle count: names can legitimately collide after Sanitise and
+        // the shipped data itself contains duplicate part names.
+        if (verify.Geometries.Count != imported.Scene.Geometries.Count)
+            throw new AeroflyFormatException(
+                $"round-trip check failed, {imported.Scene.Geometries.Count} parts were written but {verify.Geometries.Count} read back");
+
+        for (int part = 0; part < imported.Scene.Geometries.Count; part++)
+        {
+            TmbGeometry expected = imported.Scene.Geometries[part];
+            TmbGeometry actual = verify.Geometries[part];
+            int expectedFaces = expected.Patches.Sum(p => p.Indices.Length) / 3;
+            int actualFaces = actual.Patches.Sum(p => p.Indices.Length) / 3;
+            if (expectedFaces != actualFaces)
+                throw new AeroflyFormatException(
+                    $"round-trip check failed, part {part} '{expected.Name}' has {expectedFaces} faces but {actualFaces} came back");
+        }
 
         string summary = $"{imported.Parts} parts, {imported.Triangles:N0} triangles, " +
                          $"{imported.Scene.Materials.Count} materials, {textures} textures, {tmb.Length:N0} bytes" +

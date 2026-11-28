@@ -117,9 +117,12 @@ public sealed class TmbScene
             TmNode g = TmTree.Container("pointer_list_tmxglgeometry", "geometry_list");
             g.Add(TmTree.Leaf("int32", "id", TmTree.Int32Payload(geometry.Id)));
             g.Add(TmTree.StringLeaf("string8u", "name", geometry.Name));
-            if (System.Text.Encoding.ASCII.GetByteCount(geometry.Tag) > 8)
+            if (geometry.Tag.Length > 0)
+                // Shipped parts always carry an 8-byte tag payload (a zero-length string). Any
+                // text turns it into "8-byte length prefix + text + padding", i.e. 16+ bytes,
+                // which is a different layout than the runtime expects.
                 throw new AeroflyFormatException(
-                    $"tag '{geometry.Tag}' is longer than 8 bytes; shipped models only carry an empty 8-byte tag");
+                    $"tag '{geometry.Tag}' is not supported: shipped models only carry an empty tag");
             g.Add(TmTree.StringLeaf("string8u", "tag", geometry.Tag));
             g.Add(TmTree.Leaf("matrix4_float64", "matrix", TmTree.DoublesPayload(geometry.Matrix)));
 
