@@ -1,3 +1,13 @@
+### Fixed after review
+
+* glTF integer accessors honour `normalized` (Blender "compressed" exports no longer produce
+  garbage normals/UVs).
+* External glTF image URIs resolve against the model folder instead of the working directory.
+* Emissive maps go to the `illumination` channel (was `light`, which no shipped model uses).
+* OBJ is treated as Y-up and rotated to Z-up (`--obj-keep-axis` for OBJ written by tmb2obj).
+* Textures are written next to the `.tmb` by default (`--texture-subdir` for the old layout),
+  matching every shipped aircraft; overwrites are reported.
+
 ## [1.1] - 2026-11-28
 
 ### Added

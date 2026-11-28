@@ -13,6 +13,9 @@ public sealed class ModelImportOptions
     /// <summary>OBJ puts v=0 at the bottom, Aerofly samples from the top edge.</summary>
     public bool FlipV { get; set; } = true;
 
+    /// <summary>Source is Y-up (Blender / Max / Maya): rotate to Aerofly's Z-up. Turn off for OBJ this tool wrote itself.</summary>
+    public bool SourceYUp { get; set; } = true;
+
     /// <summary>OBJ treats clockwise as front facing, Aerofly the other way round.</summary>
     public bool ReverseWinding { get; set; } = true;
 
@@ -212,12 +215,25 @@ public static class ObjImporter
                     if (options.FlipV) v = 1.0 - v;
                 }
 
-                verts.Add((float)p[0]);
-                verts.Add((float)p[1]);
-                verts.Add((float)p[2]);
-                verts.Add((float)normal[0]);
-                verts.Add((float)normal[1]);
-                verts.Add((float)normal[2]);
+                // OBJ sources are usually Y-up; Aerofly is Z-up. (x, y, z) -> (x, -z, y).
+                if (options.SourceYUp)
+                {
+                    verts.Add((float)p[0]);
+                    verts.Add((float)(-p[2]));
+                    verts.Add((float)p[1]);
+                    verts.Add((float)normal[0]);
+                    verts.Add((float)(-normal[2]));
+                    verts.Add((float)normal[1]);
+                }
+                else
+                {
+                    verts.Add((float)p[0]);
+                    verts.Add((float)p[1]);
+                    verts.Add((float)p[2]);
+                    verts.Add((float)normal[0]);
+                    verts.Add((float)normal[1]);
+                    verts.Add((float)normal[2]);
+                }
                 verts.Add((float)u);
                 verts.Add((float)v);
 

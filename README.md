@@ -117,15 +117,17 @@ that carries a mesh becomes one part with the node name. Embedded textures (GLB 
 `data:` URIs) are decoded in memory, external ones are read from disk. The glTF Y-up orientation is
 rotated into the Z-up layout Aerofly uses; PBR maps are mapped onto Aerofly channels
 (`baseColor` → diffuse, `normal` → normal, `metallicRoughness` → specular,
-`occlusion` → ambient, `emissive` → light).
+`occlusion` → ambient, `emissive` → illumination).
 
 * Every `o` / `g` group becomes one TMB part; the object name is kept (only `A-Z a-z 0-9 _ - .`
   survive, duplicates get a `_2` suffix, and the parts report lists them all).
 * Materials become TMB materials with `shader_hint "standard exterior"` - the value the game
   ships. `--shader-hint` overrides it (for example `glass exterior`).
 * Textures referenced by the MTL (`map_Kd`, `map_Ka`, `map_Ks`, `map_Bump`) are converted to TTX
-  next to the model in `<name>_textures/`, using the format chosen with `--tmb-format`
-  (default: DXT1/DXT5 auto).
+  **next to the `.tmb`**, which is how every aircraft ships; an existing file is overwritten and
+  the log says so. `--texture-subdir` puts them into `<name>_textures/` instead.
+* OBJ sources are treated as Y-up (Blender / Max / Maya) and rotated to Aerofly's Z-up;
+  `--obj-keep-axis` keeps them as-is (use it for OBJ written by `tmb2obj`).
 * UVs are flipped (`v = 1 - v`) and the winding is reversed, which is what Aerofly expects;
   `--no-import-flip` disables both.
 * The writer verifies itself: it reads the file back and fails if any part disappeared

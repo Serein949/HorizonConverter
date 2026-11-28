@@ -102,6 +102,10 @@ public sealed class ConvertOptions
 
     /// <summary>Flip v when importing a model (OBJ has v=0 at the bottom, Aerofly at the top).</summary>
     public bool ModelImportFlipV { get; set; } = true;
+    /// <summary>Write the emitted .ttx into a "&lt;name&gt;_textures" sub folder instead of next to the .tmb.</summary>
+    public bool ModelTextureSubdir { get; set; }
+    /// <summary>OBJ only: treat the source as Y-up (Blender/Max/Maya default) and rotate it to Aerofly's Z-up.</summary>
+    public bool ModelSourceYUp { get; set; } = true;
 
     /// <summary>Shader hint written into imported materials ("standard exterior" is what the game uses).</summary>
     public string ModelShaderHint { get; set; } = "standard exterior";
@@ -780,6 +784,7 @@ public static class Converter
         {
             FlipV = options.ModelImportFlipV,
             ShaderHint = options.ModelShaderHint,
+            SourceYUp = options.ModelSourceYUp,
             ReverseWinding = true,
             BuildCollision = true,
             Log = log,
@@ -799,7 +804,10 @@ public static class Converter
         int textures = 0;
         if (options.ModelTextures && imported.Textures.Count > 0)
         {
-            string textureFolder = Path.Combine(outDirectory, Path.GetFileNameWithoutExtension(output) + "_textures");
+            // Shipped aircraft keep their .ttx next to the .tmb, so that is the default.
+            string textureFolder = options.ModelTextureSubdir
+                ? Path.Combine(outDirectory, Path.GetFileNameWithoutExtension(output) + "_textures")
+                : outDirectory;
             Directory.CreateDirectory(textureFolder);
             foreach (ModelTexture texture in imported.Textures)
             {
@@ -811,7 +819,9 @@ public static class Converter
                     format = HasAlpha(rgba, width, height) ? "type_rgba_s3tc_dxt5" : "type_rgb_s3tc_dxt1";
                 format = TextureFormats.Canonical(format);
                 TtxFile.EncodeResult encoded = TtxFile.Encode(rgba, width, height, format, flip: false, compress: options.CompressTtx);
-                File.WriteAllBytes(Path.Combine(textureFolder, texture.Name + ".ttx"), encoded.Data);
+                string target = Path.Combine(textureFolder, texture.Name + ".ttx");
+                if (File.Exists(target)) log?.Invoke($"overwriting existing texture {texture.Name}.ttx");
+                File.WriteAllBytes(target, encoded.Data);
                 textures++;
                 log?.Invoke($"texture {texture.Name}: {width}x{height} {encoded.Format} {encoded.Data.Length:N0} bytes");
             }

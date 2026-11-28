@@ -130,6 +130,15 @@ internal static class Program
                 case "--no-import-flip":
                     options.ModelImportFlipV = false;
                     break;
+                case "--texture-subdir":
+                    options.ModelTextureSubdir = true;
+                    break;
+                case "--obj-y-up":
+                    options.ModelSourceYUp = true;
+                    break;
+                case "--obj-keep-axis":
+                    options.ModelSourceYUp = false;
+                    break;
                 case "--sp":
                 case "--substance":
                     options.ModelSubstance = true;
@@ -325,6 +334,12 @@ internal static class Program
                 --tmb-format <fmt>  obj2tmb: texture format for the emitted .ttx files
                                     (dxt1, dxt5, type_rgba, astc6x6, ... default: by alpha)
                 --no-import-flip    obj2tmb: keep UVs as stored (v=0 at the bottom)
+                --texture-subdir    obj2tmb: put the .ttx into "<name>_textures" instead of
+                                    next to the .tmb (default: next to it, like shipped aircraft)
+                --obj-keep-axis     obj2tmb: OBJ is already Z-up (e.g. written by this tool);
+                                    default rotates Y-up sources to Z-up
+                --shader-hint <h>   obj2tmb: shader for every material (default "standard exterior";
+                                    use "glass exterior" for transparent parts)
                                       (ready for Substance Painter texture sets)
                   --zoom <n>          TTC header "extra"/zoom (default: from map_N_ name)
                   --no-overwrite      skip files that already exist
