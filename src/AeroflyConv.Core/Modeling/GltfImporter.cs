@@ -25,6 +25,7 @@ public static class GltfImporter
         public required IReadOnlyList<JsonElement> Materials { get; init; }
         public required IReadOnlyList<JsonElement> Textures { get; init; }
         public required IReadOnlyList<JsonElement> Images { get; init; }
+        public required string Folder { get; init; }
     }
 
     private sealed record Buffer(byte[] Data);
@@ -178,6 +179,7 @@ public static class GltfImporter
             Materials = [.. Elements(root, "materials")],
             Textures = [.. Elements(root, "textures")],
             Images = [.. Elements(root, "images")],
+            Folder = folder,
         };
     }
 
@@ -333,6 +335,21 @@ public static class GltfImporter
             _ => 4,
         };
         int stride = view.Stride > 0 ? view.Stride : components * elementSize;
+        // glTF: integer components are only usable as floats when `normalized` is set
+        // (Blender's "compression" / KHR_mesh_quantization writes normals and UVs this way).
+        bool normalized = accessor.TryGetProperty("normalized", out JsonElement normalizedElement)
+            && normalizedElement.ValueKind == JsonValueKind.True;
+        double divisor = normalized
+            ? componentType switch
+            {
+                5120 => 127.0,
+                5121 => 255.0,
+                5122 => 32767.0,
+                5123 => 65535.0,
+                5125 => 4294967295.0,
+                _ => 1.0,
+            }
+            : 1.0;
         var result = new float[count * components];
         for (int i = 0; i < count; i++)
         {
@@ -341,7 +358,7 @@ public static class GltfImporter
             {
                 int at = start + c * elementSize;
                 if (at + elementSize > view.Data.Length) return result;
-                result[i * components + c] = componentType switch
+                double raw = componentType switch
                 {
                     5120 => (sbyte)view.Data[at],
                     5121 => view.Data[at],
@@ -350,6 +367,7 @@ public static class GltfImporter
                     5125 => BitConverter.ToUInt32(view.Data, at),
                     _ => BitConverter.ToSingle(view.Data, at),
                 };
+                result[i * components + c] = (float)(raw / divisor);
             }
         }
         return result;
@@ -514,7 +532,7 @@ public static class GltfImporter
         }
         AddTexture(doc, material, source, "normalTexture", "normal", textures, imageNames, images);
         AddTexture(doc, material, source, "occlusionTexture", "ambient", textures, imageNames, images);
-        AddTexture(doc, material, source, "emissiveTexture", "light", textures, imageNames, images);
+        AddTexture(doc, material, source, "emissiveTexture", "illumination", textures, imageNames, images);
         return material;
     }
 
@@ -550,14 +568,17 @@ public static class GltfImporter
             }
             else
             {
-                bytes = ReadUri(image, "uri", "");
+                bytes = ReadUri(image, "uri", doc.Folder);
             }
 
             string? path = null;
             string? uri = image.TryGetProperty("uri", out JsonElement uriElement) ? uriElement.GetString() : null;
             if (bytes is null) return;
             if (uri is not null && !uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                path = uri;
+            {
+                string local = uri.Replace('/', Path.DirectorySeparatorChar);
+                path = Path.IsPathRooted(local) ? local : Path.Combine(doc.Folder, local);
+            }
 
             textures.Add(new ModelTexture(textureName!, path, uri is null || uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ? bytes : null));
         }
