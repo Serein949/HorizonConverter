@@ -1,3 +1,17 @@
+### Fixed after third review
+
+* Collision hulls now write a triangle list that follows the patch indices (`vertex -> hull id`
+  map first, then `patch.Indices`), and the builder asserts the index count equals the sum of the
+  patch index counts and is a multiple of three. Previously it emitted one index per vertex, which
+  the engine would read as a corrupt hull.
+* `--no-compress` models can be read back: plain containers keep an 8-byte magic that
+  `TmTree.ParseBytes` now skips, so `--info` and the round-trip check work for both container
+  flavours.
+* Added `tests/AeroflyConv.Tests` (a quad hull shape check plus an A350 hull-vs-geometry check),
+  wired into CI with `--skip-slow`.
+* Collision bounds failures report the worst deviation in metres; Windows-only image decoding is
+  guarded with `OperatingSystem.IsWindows()` so the build is warning-free again.
+
 ### Fixed after second review
 
 * OBJ collision hulls are built from the written vertex buffers, so they follow the Y-up to Z-up

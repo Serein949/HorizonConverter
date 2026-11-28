@@ -331,7 +331,10 @@ public static class Converter
         }
         catch (Exception ex)
         {
-            return Failure(input, mode, DescribeWriteError(ex, output), sw);
+            string message = DescribeWriteError(ex, output);
+            if (string.IsNullOrWhiteSpace(message))
+                message = ex.GetType().Name + (ex.InnerException is null ? "" : " <- " + ex.InnerException.GetType().Name);
+            return Failure(input, mode, message, sw);
         }
     }
 
@@ -842,7 +845,8 @@ public static class Converter
         File.WriteAllBytes(output, tmb);
 
         // Read our own output back: catches container/layout mistakes without launching the game.
-        TmbScene verify = TmbReader.FromNodes(TmTree.Parse(TmCompress.InflateFile(tmb)));
+        // The bytes may be a wrapped (LZHAM) blob or a plain tree, depending on --no-compress.
+        TmbScene verify = TmbReader.FromNodes(TmTree.ParseBytes(tmb));
         // Compare by index and triangle count: names can legitimately collide after Sanitise and
         // the shipped data itself contains duplicate part names.
         if (verify.Geometries.Count != imported.Scene.Geometries.Count)
@@ -896,7 +900,7 @@ public static class Converter
             }
             case ".tmb" or ".tmo":
             {
-                TmbScene scene = TmbReader.FromNodes(TmTree.Parse(TmCompress.InflateFile(raw)));
+                TmbScene scene = TmbReader.FromNodes(TmTree.ParseBytes(raw));
                 return $"3D model {TmbReader.FormatStats(scene)}";
             }
             case ".toc" or ".tsc" or ".wad" or ".tsl":

@@ -20,6 +20,10 @@ jobs:
       - name: Build
         run: dotnet build AeroflyConv.slnx -c Release
 
+      # The A350 case needs the game files, so CI runs the fast checks only.
+      - name: Tests
+        run: dotnet run --project tests/AeroflyConv.Tests/AeroflyConv.Tests.csproj -c Release -- --skip-slow
+
       - name: Publish CLI
         run: >
           dotnet publish src/AeroflyConv.Cli/AeroflyConv.Cli.csproj -c Release -r win-x64

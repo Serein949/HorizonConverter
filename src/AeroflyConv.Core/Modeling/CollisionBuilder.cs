@@ -17,15 +17,22 @@ public static class CollisionBuilder
         var lookup = new Dictionary<(float X, float Y, float Z), uint>();
         var points = new List<float>();
         var faces = new List<uint>();
+        int expectedIndices = 0;
 
         foreach (TmbPatch patch in geometry.Patches)
         {
             int stride = patch.VertexSize;
             if (stride <= 0) continue;
             int positionOffset = PositionOffset(patch);
+            int vertexCount = patch.Vertices.Length / stride;
+            if (vertexCount == 0) continue;
 
-            for (int start = 0; start + stride <= patch.Vertices.Length; start += stride)
+            // Weld the patch vertices into the hull and remember which hull point each one became,
+            // so the triangle list below keeps the patch's own winding and vertex order.
+            var map = new int[vertexCount];
+            for (int vertex = 0; vertex < vertexCount; vertex++)
             {
+                int start = vertex * stride;
                 var key = (
                     patch.Vertices[start + positionOffset],
                     patch.Vertices[start + positionOffset + 1],
@@ -40,7 +47,16 @@ public static class CollisionBuilder
                     points.Add(key.Item3);
                 }
 
-                faces.Add(index);
+                map[vertex] = (int)index;
+            }
+
+            uint[] indices = patch.Indices;
+            expectedIndices += indices.Length;
+            for (int i = 0; i + 2 < indices.Length; i += 3)
+            {
+                faces.Add((uint)map[indices[i]]);
+                faces.Add((uint)map[indices[i + 1]]);
+                faces.Add((uint)map[indices[i + 2]]);
             }
         }
 
@@ -51,6 +67,20 @@ public static class CollisionBuilder
         }
 
         Validate(geometry, points);
+
+        if (faces.Count != expectedIndices)
+        {
+            throw new AeroflyFormatException(
+                $"{geometry.Name}: collision hull has {faces.Count} indices but the geometry lists " +
+                $"{expectedIndices} (hull must be a triangle list with the patch winding)");
+        }
+
+        if (faces.Count % 3 != 0)
+        {
+            throw new AeroflyFormatException(
+                $"{geometry.Name}: collision hull has {faces.Count} indices, which is not a multiple of 3");
+        }
+
         geometry.CollisionPoints.AddRange(points);
         geometry.CollisionIndices.AddRange(faces);
     }

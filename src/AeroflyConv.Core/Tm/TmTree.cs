@@ -126,8 +126,18 @@ public static class TmTree
     }
 
     /// <summary>Parses a .tmb/.tsc file (inflating it when compressed).</summary>
-    public static List<TmNode> ParseFile(string path) =>
-        Parse(TmCompress.InflateFile(File.ReadAllBytes(path)));
+    public static List<TmNode> ParseFile(string path) => ParseBytes(File.ReadAllBytes(path));
+
+    /// <summary>
+    /// Parses a .tmb/.tsc blob in either container flavour: compressed containers are inflated,
+    /// plain containers keep their 8-byte magic which has to be skipped before the tree starts.
+    /// </summary>
+    public static List<TmNode> ParseBytes(ReadOnlySpan<byte> raw)
+    {
+        byte[] nodes = TmCompress.InflateFile(raw);
+        if (TmFormats.IsPlainFile(nodes)) nodes = nodes[TmFormats.MagicPlain.Length..];
+        return Parse(nodes);
+    }
 
     public static string? ReadString(ReadOnlySpan<byte> payload)
     {

@@ -12,7 +12,7 @@ internal static class Program
     private static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        DesktopImageDecoder.Install();
+        if (OperatingSystem.IsWindows()) DesktopImageDecoder.Install();
 
         if (args.Length > 0 && args[0] is "-v" or "--version" or "version")
         {

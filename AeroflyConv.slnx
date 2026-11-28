@@ -4,6 +4,9 @@
     <Project Path="src/AeroflyConv.Core/AeroflyConv.Core.csproj" />
     <Project Path="src/AeroflyConv.Gui/AeroflyConv.Gui.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AeroflyConv.Tests/AeroflyConv.Tests.csproj" />
+  </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/AstcCheck/AstcCheck.csproj" />
     <Project Path="tools/AstcEncCheck/AstcEncCheck.csproj" />
