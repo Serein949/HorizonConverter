@@ -36,6 +36,7 @@ internal static class Program
         bool formatSet = false;
         bool ttcFormatSet = false;
         string? target = null;
+        bool acceptedTerms = false;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -166,6 +167,9 @@ internal static class Program
                 case "--zoom":
                     options.TtcZoom = int.Parse(RequireArg(args, ref i, arg));
                     break;
+                case "--accept-terms":
+                    acceptedTerms = true;
+                    break;
                 default:
                     if (arg.StartsWith('-'))
                     {
@@ -210,6 +214,15 @@ internal static class Program
 
         if (info)
             return RunInfo(paths);
+
+        // Proprietary licence: conversions need an explicit acknowledgement, one flag or one env var.
+        bool termsOk = acceptedTerms ||
+                       Environment.GetEnvironmentVariable("HORIZON_ACCEPT_TERMS") == "1";
+        if (!termsOk)
+        {
+            Console.Error.WriteLine(Terms.CliNotice);
+            return 3;
+        }
 
         List<string> files = Converter.Expand(paths, mode);
         if (files.Count == 0)
@@ -391,6 +404,8 @@ internal static class Program
                   --zoom <n>          TTC header "extra"/zoom (default: from map_N_ name)
                   --no-overwrite      skip files that already exist
                   --info              only print metadata
+              --accept-terms          confirm you hold the rights for the files you convert
+                                      (or set HORIZON_ACCEPT_TERMS=1; see EULA.md)
               -j, --jobs <n>          parallel workers (default: CPU count)
               -h, --help              this help
 

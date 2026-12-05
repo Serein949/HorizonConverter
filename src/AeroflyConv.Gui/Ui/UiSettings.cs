@@ -30,6 +30,9 @@ internal sealed class UiSettings
     public bool Flip { get; set; } = true;
     public bool ErrorsOnly { get; set; }
 
+    /// <summary>Agreement revision the user accepted; empty means the dialog has not been shown yet.</summary>
+    public string TermsVersion { get; set; } = string.Empty;
+
     public static string Directory => _directory ??= ResolveDirectory();
 
     public static string FilePath => Path.Combine(Directory, "ui.json");

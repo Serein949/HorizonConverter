@@ -15,3 +15,6 @@ keys/
 *.keystore
 *.jks
 *.pfx
+
+# publish scratch
+build/

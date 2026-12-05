@@ -118,6 +118,7 @@ public class MainActivity : Activity
 
     private Uri? _outputTree;
     private bool _busy;
+    private bool _termsAccepted = true;
     private CancellationTokenSource? _cts;
 
     private sealed record Picked(string LocalPath, string DisplayName)
@@ -188,6 +189,7 @@ public class MainActivity : Activity
 
         Log("Ready · " + ProductLabel + " · " + ModeLabels[RealMode] + " · output: " + OutputLabel());
         UpdateModeUi();
+        ShowTermsIfNeeded();
 
         if (Intent?.GetBooleanExtra("autorun", false) == true)
         {
@@ -1121,6 +1123,34 @@ public class MainActivity : Activity
     }
 
     // ------------------------------------------------------------------ state
+
+    /// <summary>
+    /// Shows the licence agreement once per revision. The Convert button stays disabled until it is
+    /// accepted; declining closes the app because the proprietary licence has no fallback mode.
+    /// </summary>
+    private void ShowTermsIfNeeded()
+    {
+        var prefs = GetSharedPreferences(Prefs, FileCreationMode.Private)!;
+        if (prefs.GetString("terms", null) == Terms.Version) return;
+
+        _termsAccepted = false;
+        _btnConvert.Enabled = false;
+
+        var dialog = new AlertDialog.Builder(this)!;
+        dialog.SetTitle("使用前请确认");
+        dialog.SetMessage(Terms.Chinese);
+        dialog.SetCancelable(false);
+        dialog.SetPositiveButton("同意并继续", (_, _) =>
+        {
+            _termsAccepted = true;
+            _btnConvert.Enabled = true;
+            using var editor = prefs.Edit()!;
+            editor.PutString("terms", Terms.Version);
+            editor.Apply();
+        });
+        dialog.SetNegativeButton("退出", (_, _) => Finish());
+        dialog.Show();
+    }
 
     private void SaveState()
     {

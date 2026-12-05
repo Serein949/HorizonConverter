@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using AeroflyConv.Core;
 
 namespace AeroflyConv.Gui;
 
@@ -68,6 +69,18 @@ internal static class Program
                 return;
             }
 
+            // `--screenshot-terms out.png` captures the licence dialog for the docs.
+            if (args.Length >= 2 && args[0] == "--screenshot-terms")
+            {
+                using var terms = new Ui.TermsForm();
+                terms.Show();
+                Application.DoEvents();
+                System.Threading.Thread.Sleep(300);
+                Application.DoEvents();
+                Capture(terms, Path.GetFullPath(args[1]));
+                terms.Close();
+                return;
+            }
             if (args.Length >= 2 && args[0] == "--screenshot")
             {
                 string path = Path.GetFullPath(args[1]);
@@ -117,6 +130,8 @@ internal static class Program
                 return;
             }
 
+            if (!EnsureTermsAccepted(args)) return;
+
             Application.Run(new MainForm());
         }
         catch (Exception ex)
@@ -124,6 +139,27 @@ internal static class Program
             LogCrash("Fatal", ex);
             ShowFatalError(ex);
         }
+    }
+
+    /// <summary>
+    /// Shows the licence dialog once per agreement revision. Screenshot/selftest runs and the explicit
+    /// <c>--accept-terms</c> switch skip it so automation never blocks on a modal window.
+    /// </summary>
+    private static bool EnsureTermsAccepted(string[] args)
+    {
+        if (args.Contains("--accept-terms", StringComparer.OrdinalIgnoreCase)) return true;
+        if (args.Length >= 1 && (args[0] == "--screenshot" || args[0].StartsWith("--selftest", StringComparison.Ordinal)))
+            return true;
+
+        var settings = Ui.UiSettings.Load();
+        if (string.Equals(settings.TermsVersion, Terms.Version, StringComparison.Ordinal)) return true;
+
+        using var terms = new Ui.TermsForm();
+        if (terms.ShowDialog() != DialogResult.OK || !terms.Accepted) return false;
+
+        settings.TermsVersion = Terms.Version;
+        settings.Save();
+        return true;
     }
 
     /// <summary>Makes sure %TMP%/%TEMP% point somewhere writable before any WinForms call.</summary>
@@ -171,7 +207,7 @@ internal static class Program
         }
     }
 
-    private static void Capture(MainForm form, string path)
+    private static void Capture(Form form, string path)
     {
         Trace($"capture start {form.Width}x{form.Height} visible={form.Visible} loc={form.Location}");
         using var bmp = new Bitmap(form.Width, form.Height);

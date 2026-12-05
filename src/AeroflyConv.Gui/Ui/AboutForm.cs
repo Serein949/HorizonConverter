@@ -51,12 +51,27 @@ internal sealed class AboutForm : Form
         };
         var licence = new Label
         {
-            Text = "Third-party notices: see THIRD-PARTY-NOTICES.md next to the executable.",
+            Text = $"Proprietary licence \u00b7 agreement {Terms.Version} \u00b7 third-party notices in THIRD-PARTY-NOTICES.md",
             ForeColor = Theme.TextDim,
             AutoSize = false,
             Size = new Size(410, 36),
             Location = new Point(26, 132),
             BackColor = Color.Transparent,
+        };
+        var viewTerms = new LinkLabel
+        {
+            Text = "View the agreement",
+            LinkColor = Theme.Accent,
+            ActiveLinkColor = Theme.Accent,
+            VisitedLinkColor = Theme.Accent,
+            AutoSize = true,
+            Location = new Point(26, 172),
+            BackColor = Color.Transparent,
+        };
+        viewTerms.LinkClicked += (_, _) =>
+        {
+            using var terms = new TermsForm();
+            terms.ShowDialog(this);
         };
         var ok = new GlassButton
         {
@@ -93,6 +108,7 @@ internal sealed class AboutForm : Form
         Controls.Add(version);
         Controls.Add(blurb);
         Controls.Add(licence);
+        Controls.Add(viewTerms);
         Controls.Add(logFolder);
         Controls.Add(ok);
     }

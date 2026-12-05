@@ -203,8 +203,24 @@ The repo ships self-check tools that compare against independent implementations
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Proprietary — see [LICENSE](LICENSE) and the [End User License Agreement](EULA.md).
+Everything in this repository is All Rights Reserved; releases up to and including 1.0 were
+published under MIT and remain available under those terms.
 
-Formats and the original Python tool were reverse-engineered by **Rishi K** ([AeroflyFS-Native-Converter](https://github.com/RishiK-06/AeroflyFS-Native-Converter)); LZHAM is by Rich Geldreich (public domain); ASTC support follows **ARM astc-encoder** (Apache-2.0).
+The desktop app asks you to accept the agreement on first launch, the phone app shows the same
+dialog, and the CLI needs `--accept-terms` (or `HORIZON_ACCEPT_TERMS=1`) before it converts
+anything:
+
+```powershell
+HorizonConverter livery.png -m png2ttx --target fs4 --accept-terms
+```
+
+Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md); their
+licenses apply to those components only.
+
+The file formats were reverse-engineered from the game and cross-checked against **Rishi K**'s
+[AeroflyFS-Native-Converter](https://github.com/RishiK-06/AeroflyFS-Native-Converter) (reference
+only, no code taken). LZHAM is by Rich Geldreich (public domain); ASTC follows **ARM astc-encoder**
+(Apache-2.0).
 
 This project ships no Aerofly game assets and is not affiliated with IPACS.

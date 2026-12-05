@@ -1,3 +1,14 @@
+### Proprietary licence and a first-run agreement
+
+* The project is no longer open source. `LICENSE` is now an All Rights Reserved notice and
+  `EULA.md` is the agreement itself; releases up to and including 1.0 stay under MIT.
+* The desktop app asks once per revision (stored in `ui.json` as `TermsVersion`), the phone app
+  shows the same text in Chinese on first launch, and the CLI refuses to convert until
+  `--accept-terms` or `HORIZON_ACCEPT_TERMS=1` is given (exit code 3, one-line notice).
+* The about box links to the agreement; `THIRD-PARTY-NOTICES.md` now states that the listed
+  licences cover those components only (LZHAM, astc-encoder, NLayer, NVorbis, .NET).
+* Android versionCode 7.
+
 ### TTC payload is now tmcompress (LZHAM)
 
 * Scenery .ttc files are written with the same tmcompress container the game ships instead of a

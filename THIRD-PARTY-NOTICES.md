@@ -5,6 +5,9 @@ algorithms, reference implementations of published formats). The list below reco
 obligations for each. **Keep this file and the full licence texts in `docs/licenses/` when you
 publish or redistribute the project.**
 
+Horizon Converter itself is proprietary (see LICENSE and EULA.md). The licences below apply to the
+listed components only and are not affected by the proprietary licence of the application.
+
 ---
 
 ## 1. Runtime dependencies (bundled into the CLI / GUI / APK)
