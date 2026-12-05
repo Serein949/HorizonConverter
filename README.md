@@ -146,7 +146,8 @@ contain duplicates too.
 
 ## Android app
 
-- Package `com.horizonconverter.app`, label **Horizon Converter**, identical converter core.
+- Package `com.horizonconverter.app`, label **Horizon 转换器**, identical converter core.
+- The phone UI is in Chinese (the desktop build is in English); both share the same strings and formats.
 - All modes: TTX→PNG, Image→TTX, TTX→TTX, TMB→OBJ, OBJ→TMB, TSB→WAV, Audio→TSB, Audio→WAV, TTC→PNG, Image→TTC, TM→TXT, ZIP→TME, TME→ZIP.
 - Files come in through the system picker (SAF); results land in `Download/AeroflyConv` (changeable). Model exports are packed as a zip.
 - Fully offline, no network permission. Android 11+ blocks other apps from `Android/data/<package>`, so copy game assets in with a file manager or over USB.
