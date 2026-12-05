@@ -187,7 +187,7 @@ public class MainActivity : Activity
             Log("无法创建输出目录：" + ex.Message);
         }
 
-        Log("就绪 · " + ProductLabel + " · " + ModeLabels[RealMode] + " · output: " + OutputLabel());
+        Log("就绪 · " + ProductLabel + " · " + ModeLabels[RealMode] + " · 输出：" + OutputLabel());
         UpdateModeUi();
         ShowTermsIfNeeded();
 
