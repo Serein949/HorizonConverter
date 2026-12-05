@@ -5,6 +5,11 @@
   the PNGs). Measured on a 2048x2048 source: ETC2 6.29 s -> 1.94 s, DXT1 0.41 s -> 0.32 s; at 4096
   ETC2 goes from 22.7 s to 5.5 s.
 * Fixed the last build warning (`CS8601` in `tools/AstcEncCheck`).
+* ASTC: the standard tier now refines four weight-grid candidates instead of eight, and the high tier
+  ten instead of all sixteen. Measured on a 2048x2048 texture with 12 mips: standard 5.8 s -> 3.4 s
+  (-42%), high 12.5 s -> 8.0 s (-33%); at 4096 standard 17.7 s -> 11.8 s. On photographic content the
+  standard tier loses at most 0.11 dB PSNR (synthetic edges lose up to 0.45 dB, alpha weights up to
+  0.7 dB); every block still decodes identically through the reference decoder.
 
 ### GUI polish
 

@@ -37,7 +37,7 @@ public static class AstcEncoder
 
     // How many configurations survive the cheap pre-pass and get the full
     // endpoint/weight optimization.
-    private const int RefineConfigCount = 8;
+    private const int RefineConfigCount = 4;
 
     // Weight search window (in quantized level indices) around the projected
     // optimum.
@@ -60,7 +60,7 @@ public static class AstcEncoder
         public static Settings For(AstcQuality quality) => quality switch
         {
             AstcQuality.Fast => new Settings(3, 1, 1),
-            AstcQuality.High => new Settings(MaxConfigs, 2, 3),
+            AstcQuality.High => new Settings(10, 2, 3),
             _ => new Settings(RefineConfigCount, 2, DescentRadius),
         };
     }
