@@ -42,30 +42,30 @@ public class MainActivity : Activity
 
     private static readonly string[] ModeLabels =
     [
-        "Auto detect",
+        "自动识别",
         "TTX \u2192 PNG",
-        "Image \u2192 TTX",
+        "图片 \u2192 TTX",
         "TSB \u2192 WAV",
-        "Audio \u2192 TSB",
+        "音频 \u2192 TSB",
         "TM \u2192 TXT",
         "TTC \u2192 PNG",
-        "Image \u2192 TTC",
+        "图片 \u2192 TTC",
         "TTX \u2192 TTX",
         "TMB \u2192 OBJ",
     ];
 
     private static readonly string[] ModeHints =
     [
-        "Picks the conversion direction from the file extension.",
-        "Decodes DXT1/3/5, BC5, ETC1/2, ASTC and raw RGBA/R8 into PNG.",
-        "Re-encodes PNG / JPG / BMP images into a TTX texture (DXT1 / DXT5 / ETC2 / ASTC / R8 / RGBA).",
-        "Unpacks an Aerofly sound package into WAV.",
-        "Packs WAV / MP3 / OGG straight into an Aerofly TSB sound package.",
-        "Dumps a TOC / TSC / WAD / TMB / TSL container as readable text.",
-        "Exports the base level of a scenery texture container (.ttc) to PNG.",
-        "Encodes an image into a .ttc scenery texture.",
-        "Decodes a TTX on the device and re-encodes it in another format.",
-        "Exports a 3D model as OBJ + MTL + PNG textures, packed in one zip.",
+        "根据文件扩展名自动判断转换方向。",
+        "把 DXT1/3/5、BC5、ETC1/2、ASTC 与裸 RGBA/R8 解码成 PNG。",
+        "把 PNG / JPG / BMP 重新编码成 TTX 贴图（DXT1 / DXT5 / ETC2 / ASTC / R8 / RGBA）。",
+        "把 Aerofly 音效包解包成 WAV。",
+        "把 WAV / MP3 / OGG 直接打包成 Aerofly TSB 音效包。",
+        "把 TOC / TSC / WAD / TMB / TSL 容器导出成可读文本。",
+        "把地景贴图容器（.ttc）的第 0 级导出成 PNG。",
+        "把图片编码成 .ttc 地景贴图。",
+        "在手机上解码 TTX，再按另一种格式重新编码。",
+        "把 3D 模型导出成 OBJ + MTL + PNG 贴图，打包成一个 zip。",
     ];
 
     /// <summary>Indexes into <see cref="ModeLabels"/> that this build offers.</summary>
@@ -109,12 +109,12 @@ public class MainActivity : Activity
     private PillGroup _sizes = null!;
     private PillGroup _qualities = null!;
 
-    private static readonly string[] FormatLabels = ["ASTC 6x6", "ASTC 5x5", "ETC2", "ETC2 RGBA", "RGBA lossless", "DXT1", "DXT5", "R8"];
+    private static readonly string[] FormatLabels = ["ASTC 6x6", "ASTC 5x5", "ETC2", "ETC2 RGBA", "RGBA 无损", "DXT1", "DXT5", "R8"];
     private static readonly string[] TTXFormats = ["astc6x6", "astc5x5", "etc2", "type_rgba_etc2", "type_rgba", "dxt1", "dxt5", "r8"];
     private static readonly string[] TtcFormats = ["dxt1", "dxt1", "etc2", "dxt1", "dxt1", "dxt1", "dxt5", "r8"];
-    private static readonly string[] SizeLabels = ["Match original", "4096", "2048", "1024", "Source (max PO2)"];
+    private static readonly string[] SizeLabels = ["匹配原尺寸", "4096", "2048", "1024", "源尺寸（2 的幂）"];
     private static readonly int?[] SizeValues = [null, 4096, 2048, 1024, null];
-    private static readonly string[] QualityLabels = ["Fast", "Standard", "High"];
+    private static readonly string[] QualityLabels = ["快速", "标准", "高质量"];
 
     private Uri? _outputTree;
     private bool _busy;
@@ -184,10 +184,10 @@ public class MainActivity : Activity
         }
         catch (Exception ex)
         {
-            Log("Could not create the folder: " + ex.Message);
+            Log("无法创建输出目录：" + ex.Message);
         }
 
-        Log("Ready · " + ProductLabel + " · " + ModeLabels[RealMode] + " · output: " + OutputLabel());
+        Log("就绪 · " + ProductLabel + " · " + ModeLabels[RealMode] + " · output: " + OutputLabel());
         UpdateModeUi();
         ShowTermsIfNeeded();
 
@@ -437,7 +437,7 @@ public class MainActivity : Activity
             SetFormatVisibility([false, false, true, false, false, true, true, true]);
         }
 
-        _btnConvert.Text = "Convert";
+        _btnConvert.Text = "开始转换";
         UpdateQualityRow();
     }
 
@@ -590,11 +590,11 @@ public class MainActivity : Activity
                 }
                 catch (Exception ex)
                 {
-                    Log("Could not persist the folder permission: " + ex.Message);
+                    Log("无法保存文件夹授权：" + ex.Message);
                 }
                 SaveState();
                 _tvOutput.Text = OutputLabel();
-                Log("Output folder: " + OutputLabel());
+                Log("输出目录：" + OutputLabel());
                 break;
         }
     }
@@ -606,7 +606,7 @@ public class MainActivity : Activity
         if (local.Length > 0)
         {
             _picked.Add(new Picked(local, name));
-            Log("Added " + name);
+            Log("已添加 " + name);
         }
     }
 
@@ -616,11 +616,11 @@ public class MainActivity : Activity
         {
             string rootId = DocumentsContract.GetTreeDocumentId(tree)!;
             int added = WalkTree(tree, rootId, 0);
-            Log($"Folder scan: {added} convertible file(s)");
+            Log($"文件夹扫描：找到 {added} 个可转换文件");
         }
         catch (Exception ex)
         {
-            Log("Folder scan failed: " + ex.Message);
+            Log("文件夹扫描失败：" + ex.Message);
         }
     }
 
@@ -677,7 +677,7 @@ public class MainActivity : Activity
         _rowResultActions.Visibility = ViewStates.Gone;
         _progress.Visibility = ViewStates.Invisible;
         RenderFiles();
-        SetStatus("Ready");
+        SetStatus("就绪");
     }
 
     private void RemoveFile(int index)
@@ -769,7 +769,7 @@ public class MainActivity : Activity
         }
         catch (Exception ex)
         {
-            Log("Read failed: " + ex.Message);
+            Log("读取失败：" + ex.Message);
             return "";
         }
     }
@@ -800,19 +800,19 @@ public class MainActivity : Activity
         if (_busy)
         {
             _cts?.Cancel();
-            Log("Cancelling…");
+            Log("正在取消…");
             return;
         }
 
         if (_picked.Count == 0)
         {
-            Log("Add a file first.");
+            Log("请先添加文件。");
             return;
         }
 
         _busy = true;
         _cts = new CancellationTokenSource();
-        _btnConvert.Text = "Cancel";
+        _btnConvert.Text = "取消";
         _progress.Visibility = ViewStates.Visible;
         _progress.Max = _picked.Count;
         _progress.Progress = 0;
@@ -824,7 +824,7 @@ public class MainActivity : Activity
         ConvertOptions options = BuildOptions();
         CancellationToken token = _cts.Token;
 
-        Log($"\n\u2014 {files.Count} file(s) · {ModeLabels[RealMode]} \u2014");
+        Log($"\n\u2014 {files.Count} 个文件 · {ModeLabels[RealMode]} \u2014");
 
         await Task.Run(() =>
         {
@@ -833,7 +833,7 @@ public class MainActivity : Activity
             {
                 if (token.IsCancellationRequested)
                 {
-                    Log("Cancelled.");
+                    Log("已取消。");
                     break;
                 }
 
@@ -842,13 +842,13 @@ public class MainActivity : Activity
                 done++;
                 int progressValue = done;
                 RunOnUiThread(() => _progress.Progress = progressValue);
-                SetStatus($"Converting {done}/{files.Count}");
+                SetStatus($"正在转换 {done}/{files.Count}");
 
                 if (!outcome.Ok || string.IsNullOrEmpty(outcome.Output))
                 {
                     failed++;
                     MarkRow(file, "\u2715", "#FF7A7A");
-                    Log($"Failed {file.DisplayName}: {outcome.Error}");
+                    Log($"失败 {file.DisplayName}：{outcome.Error}");
                     continue;
                 }
 
@@ -856,7 +856,7 @@ public class MainActivity : Activity
                 if (outcome.Summary.StartsWith("skipped", StringComparison.OrdinalIgnoreCase))
                 {
                     MarkRow(file, "\u2013", "#8A96A8");
-                    Log($"Skipped {file.DisplayName}: {outcome.Summary}");
+                    Log($"跳过 {file.DisplayName}：{outcome.Summary}");
                     continue;
                 }
 
@@ -877,21 +877,21 @@ public class MainActivity : Activity
                     _results.Add(new ResultItem(name, where, uri));
                     ok++;
                     MarkRow(file, "\u2713", "#5BE49B");
-                    Log($"Done {file.DisplayName} \u2192 {where}");
+                    Log($"完成 {file.DisplayName} \u2192 {where}");
                 }
                 catch (Exception ex)
                 {
                     failed++;
                     MarkRow(file, "\u2715", "#FF7A7A");
-                    Log($"Write failed {name}: {ex.Message}");
+                    Log($"写入失败 {name}：{ex.Message}");
                 }
 
-                SetStatus($"{done}/{files.Count} · {ok} ok, {failed} failed");
+                SetStatus($"{done}/{files.Count} · 成功 {ok}，失败 {failed}");
             }
 
             SetStatus(failed == 0
-                ? $"Converted {ok} file(s)"
-                : $"{ok} succeeded, {failed} failed");
+                ? $"已转换 {ok} 个文件"
+                : $"成功 {ok} 个，失败 {failed} 个");
 
             // a failure is worth seeing: open the log panel so the reason is on screen
             if (failed > 0 && _scrollLog.Visibility != ViewStates.Visible)
@@ -900,7 +900,7 @@ public class MainActivity : Activity
 
         _busy = false;
         _cts = null;
-        _btnConvert.Text = "Convert";
+        _btnConvert.Text = "开始转换";
         _rowResultActions.Visibility = _results.Count > 0 ? ViewStates.Visible : ViewStates.Gone;
     }
 
@@ -940,7 +940,7 @@ public class MainActivity : Activity
             }
             catch (Exception ex)
             {
-                Log("Writing to the selected folder failed: " + ex.Message);
+                Log("写入所选目录失败：" + ex.Message);
             }
         }
 
@@ -995,7 +995,7 @@ public class MainActivity : Activity
         }
         catch (Exception ex)
         {
-            Log("Could not replace the existing file: " + ex.Message);
+            Log("无法替换已存在的文件：" + ex.Message);
         }
     }
 
@@ -1017,7 +1017,7 @@ public class MainActivity : Activity
         }
         catch (Exception ex)
         {
-            Log("Could not replace the existing file: " + ex.Message);
+            Log("无法替换已存在的文件：" + ex.Message);
         }
     }
 
@@ -1036,7 +1036,7 @@ public class MainActivity : Activity
         ResultItem item = _results[^1];
         if (item.Uri is null)
         {
-            Log("Could not open " + item.DisplayName);
+            Log("无法打开 " + item.DisplayName);
             return;
         }
         try
@@ -1048,7 +1048,7 @@ public class MainActivity : Activity
         }
         catch (Exception ex)
         {
-            Log("No app can open this file: " + ex.Message);
+            Log("没有能打开此文件的应用：" + ex.Message);
         }
     }
 
@@ -1073,7 +1073,7 @@ public class MainActivity : Activity
         }
         catch (Exception ex)
         {
-            Log("Share failed: " + ex.Message);
+            Log("分享失败：" + ex.Message);
         }
     }
 
@@ -1239,7 +1239,7 @@ public class MainActivity : Activity
 
         _logText.AppendLine(glyph + "  " + message);
         _logCount++;
-        _tvLogCount.Text = _logCount + (_logCount == 1 ? " entry" : " entries");
+        _tvLogCount.Text = _logCount + " 条";
 
         if (_scrollLog.ChildCount > 0)
             _scrollLog.Post(() => _scrollLog.FullScroll(FocusSearchDirection.Down));
@@ -1270,7 +1270,7 @@ public class MainActivity : Activity
         string text = _logText.ToString();
         if (text.Length == 0)
         {
-            Toast.MakeText(this, "Log is empty", ToastLength.Short)?.Show();
+            Toast.MakeText(this, "日志为空", ToastLength.Short)?.Show();
             return;
         }
 
@@ -1279,11 +1279,11 @@ public class MainActivity : Activity
             var clipboard = (ClipboardManager?)GetSystemService(ClipboardService);
             if (clipboard is not null)
                 clipboard.PrimaryClip = ClipData.NewPlainText("Horizon Converter log", text);
-            Toast.MakeText(this, "Log copied", ToastLength.Short)?.Show();
+            Toast.MakeText(this, "日志已复制", ToastLength.Short)?.Show();
         }
         catch (Exception ex)
         {
-            Toast.MakeText(this, "Copy failed: " + ex.Message, ToastLength.Short)?.Show();
+            Toast.MakeText(this, "复制失败：" + ex.Message, ToastLength.Short)?.Show();
         }
     }
 
@@ -1318,14 +1318,14 @@ public class MainActivity : Activity
         }
         catch (Exception ex)
         {
-            Log("Could not list the input files: " + ex.Message);
+            Log("无法列出输入文件：" + ex.Message);
             return;
         }
 
         _picked.Clear();
         foreach (string file in files) _picked.Add(new Picked(file, Path.GetFileName(file)));
         RenderFiles();
-        Log($"UI demo: {_picked.Count} file(s)");
+        Log($"界面演示：{_picked.Count} 个文件");
 
         if (_picked.Count > 0) await OnConvertClicked();
     }
@@ -1349,7 +1349,7 @@ public class MainActivity : Activity
             return;
         }
 
-        Log($"Autorun: {files.Count} file(s) in {inputDir}");
+        Log($"自动运行：{inputDir} 中 {files.Count} 个文件");
         if (files.Count == 0)
         {
             WriteResult("no input files");
@@ -1369,7 +1369,7 @@ public class MainActivity : Activity
                 if (outcome.Ok && outcome.Summary.StartsWith("skipped", StringComparison.OrdinalIgnoreCase))
                 {
                     lines.Add($"SKIP {Path.GetFileName(file)}: {outcome.Summary}");
-                    Log($"Skipped {Path.GetFileName(file)}");
+                    Log($"跳过 {Path.GetFileName(file)}");
                 }
                 else if (outcome.Ok && !string.IsNullOrEmpty(outcome.Output))
                 {
@@ -1381,7 +1381,7 @@ public class MainActivity : Activity
                 else
                 {
                     lines.Add($"FAIL {Path.GetFileName(file)}: {outcome.Error}");
-                    Log($"Failed {Path.GetFileName(file)}: {outcome.Error}");
+                    Log($"失败 {Path.GetFileName(file)}：{outcome.Error}");
                 }
             }
         });
@@ -1395,11 +1395,11 @@ public class MainActivity : Activity
         {
             string path = Path.Combine(OutputDirectory(), "result.txt");
             File.WriteAllText(path, text);
-            Log("Result written: " + path);
+            Log("结果已写入：" + path);
         }
         catch (Exception ex)
         {
-            Log("Could not write the result: " + ex.Message);
+            Log("无法写出结果：" + ex.Message);
         }
     }
 

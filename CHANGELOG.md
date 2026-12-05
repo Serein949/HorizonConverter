@@ -7,7 +7,8 @@
   `--accept-terms` or `HORIZON_ACCEPT_TERMS=1` is given (exit code 3, one-line notice).
 * The about box links to the agreement; `THIRD-PARTY-NOTICES.md` now states that the listed
   licences cover those components only (LZHAM, astc-encoder, NLayer, NVorbis, .NET).
-* Android versionCode 7.
+* Android versionCode 8: the phone UI is back to Chinese (mode names, buttons, options, log and
+  toasts), and the launcher label is Horizon 转换器 again.
 
 ### TTC payload is now tmcompress (LZHAM)
 
