@@ -59,27 +59,44 @@ internal static unsafe class EtcEncoder
         fixed (byte* srcFixed = rgba)
         fixed (byte* dstFixed = dest)
         {
-            byte* dst = dstFixed;
-            byte* block = stackalloc byte[64];
-            byte* sel = stackalloc byte[16];
+            int blocksX = width >> 2;
+            int blocksY = height >> 2;
+            byte* src = srcFixed;
+            byte* dstBase = dstFixed;
 
-            for (int by = 0; by < height >> 2; by++)
+            // Blocks are independent, so wide mips are encoded a block row at a time in
+            // parallel.  Rows are written to disjoint offsets, so the output is identical
+            // to the serial path.
+            if (blocksY >= 32)
             {
-                for (int bx = 0; bx < width >> 2; bx++)
-                {
-                    LoadBlock(srcFixed, width, bx, by, block);
-                    EncodeColorBlock(block, sel, out int d0, out int d1, out int d2, out int d3, out int d4, out int d5, out int d6, out int d7);
-                    dst[0] = (byte)d0;
-                    dst[1] = (byte)d1;
-                    dst[2] = (byte)d2;
-                    dst[3] = (byte)d3;
-                    dst[4] = (byte)d4;
-                    dst[5] = (byte)d5;
-                    dst[6] = (byte)d6;
-                    dst[7] = (byte)d7;
-                    dst += 8;
-                }
+                Parallel.For(0, blocksY, by => EncodeRowRgb(src, width, blocksX, by, dstBase + by * blocksX * 8));
+                return;
             }
+
+            for (int by = 0; by < blocksY; by++)
+            {
+                EncodeRowRgb(src, width, blocksX, by, dstBase + by * blocksX * 8);
+            }
+        }
+    }
+
+    private static void EncodeRowRgb(byte* src, int width, int blocksX, int by, byte* dst)
+    {
+        byte* block = stackalloc byte[64];
+        byte* sel = stackalloc byte[16];
+        for (int bx = 0; bx < blocksX; bx++)
+        {
+            LoadBlock(src, width, bx, by, block);
+            EncodeColorBlock(block, sel, out int d0, out int d1, out int d2, out int d3, out int d4, out int d5, out int d6, out int d7);
+            dst[0] = (byte)d0;
+            dst[1] = (byte)d1;
+            dst[2] = (byte)d2;
+            dst[3] = (byte)d3;
+            dst[4] = (byte)d4;
+            dst[5] = (byte)d5;
+            dst[6] = (byte)d6;
+            dst[7] = (byte)d7;
+            dst += 8;
         }
     }
 
@@ -89,35 +106,49 @@ internal static unsafe class EtcEncoder
         fixed (byte* srcFixed = rgba)
         fixed (byte* dstFixed = dest)
         {
-            byte* dst = dstFixed;
-            byte* block = stackalloc byte[64];
-            byte* sel = stackalloc byte[16];
-            byte* alphas = stackalloc byte[16];
+            int blocksX = width >> 2;
+            int blocksY = height >> 2;
+            byte* src = srcFixed;
+            byte* dstBase = dstFixed;
 
-            for (int by = 0; by < height >> 2; by++)
+            if (blocksY >= 32)
             {
-                for (int bx = 0; bx < width >> 2; bx++)
-                {
-                    LoadBlock(srcFixed, width, bx, by, block);
-                    for (int i = 0; i < 16; i++)
-                    {
-                        alphas[i] = block[i * 4 + 3];
-                    }
-
-                    EncodeAlphaBlock(alphas, dst);
-
-                    EncodeColorBlock(block, sel, out int d0, out int d1, out int d2, out int d3, out int d4, out int d5, out int d6, out int d7);
-                    dst[8] = (byte)d0;
-                    dst[9] = (byte)d1;
-                    dst[10] = (byte)d2;
-                    dst[11] = (byte)d3;
-                    dst[12] = (byte)d4;
-                    dst[13] = (byte)d5;
-                    dst[14] = (byte)d6;
-                    dst[15] = (byte)d7;
-                    dst += 16;
-                }
+                Parallel.For(0, blocksY, by => EncodeRowRgba(src, width, blocksX, by, dstBase + by * blocksX * 16));
+                return;
             }
+
+            for (int by = 0; by < blocksY; by++)
+            {
+                EncodeRowRgba(src, width, blocksX, by, dstBase + by * blocksX * 16);
+            }
+        }
+    }
+
+    private static void EncodeRowRgba(byte* src, int width, int blocksX, int by, byte* dst)
+    {
+        byte* block = stackalloc byte[64];
+        byte* sel = stackalloc byte[16];
+        byte* alphas = stackalloc byte[16];
+        for (int bx = 0; bx < blocksX; bx++)
+        {
+            LoadBlock(src, width, bx, by, block);
+            for (int i = 0; i < 16; i++)
+            {
+                alphas[i] = block[i * 4 + 3];
+            }
+
+            EncodeAlphaBlock(alphas, dst);
+
+            EncodeColorBlock(block, sel, out int d0, out int d1, out int d2, out int d3, out int d4, out int d5, out int d6, out int d7);
+            dst[8] = (byte)d0;
+            dst[9] = (byte)d1;
+            dst[10] = (byte)d2;
+            dst[11] = (byte)d3;
+            dst[12] = (byte)d4;
+            dst[13] = (byte)d5;
+            dst[14] = (byte)d6;
+            dst[15] = (byte)d7;
+            dst += 16;
         }
     }
 

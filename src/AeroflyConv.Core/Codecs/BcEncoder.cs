@@ -49,27 +49,41 @@ internal static unsafe class BcEncoder
         fixed (byte* srcFixed = rgba)
         fixed (byte* dstFixed = dest)
         {
-            byte* dst = dstFixed;
-            byte* block = stackalloc byte[64];
+            byte* src = srcFixed;
+            byte* dstBase = dstFixed;
+
+            // Blocks are independent; wide mips are encoded one block row at a time in
+            // parallel so the output is identical to the serial path.
+            if (blocksH >= 32)
+            {
+                Parallel.For(0, blocksH, by => EncodeRowBc1(src, width, blocksW, by, dstBase + by * blocksW * 8));
+                return;
+            }
 
             for (int by = 0; by < blocksH; by++)
             {
-                for (int bx = 0; bx < blocksW; bx++)
-                {
-                    LoadBlock(srcFixed, width, bx, by, block);
-                    EncodeColorBlock(block, out int q0, out int q1, out uint indices);
-
-                    dst[0] = (byte)q0;
-                    dst[1] = (byte)(q0 >> 8);
-                    dst[2] = (byte)q1;
-                    dst[3] = (byte)(q1 >> 8);
-                    dst[4] = (byte)indices;
-                    dst[5] = (byte)(indices >> 8);
-                    dst[6] = (byte)(indices >> 16);
-                    dst[7] = (byte)(indices >> 24);
-                    dst += 8;
-                }
+                EncodeRowBc1(src, width, blocksW, by, dstBase + by * blocksW * 8);
             }
+        }
+    }
+
+    private static void EncodeRowBc1(byte* src, int width, int blocksW, int by, byte* dst)
+    {
+        byte* block = stackalloc byte[64];
+        for (int bx = 0; bx < blocksW; bx++)
+        {
+            LoadBlock(src, width, bx, by, block);
+            EncodeColorBlock(block, out int q0, out int q1, out uint indices);
+
+            dst[0] = (byte)q0;
+            dst[1] = (byte)(q0 >> 8);
+            dst[2] = (byte)q1;
+            dst[3] = (byte)(q1 >> 8);
+            dst[4] = (byte)indices;
+            dst[5] = (byte)(indices >> 8);
+            dst[6] = (byte)(indices >> 16);
+            dst[7] = (byte)(indices >> 24);
+            dst += 8;
         }
     }
 
@@ -98,19 +112,33 @@ internal static unsafe class BcEncoder
         fixed (byte* srcFixed = rgba)
         fixed (byte* dstFixed = dest)
         {
-            byte* dst = dstFixed;
-            byte* block = stackalloc byte[64];
-            byte* alphas = stackalloc byte[16];
+            byte* src = srcFixed;
+            byte* dstBase = dstFixed;
+
+            if (blocksH >= 32)
+            {
+                Parallel.For(0, blocksH, by => EncodeRowBc3(src, width, blocksW, by, dstBase + by * blocksW * 16));
+                return;
+            }
 
             for (int by = 0; by < blocksH; by++)
             {
-                for (int bx = 0; bx < blocksW; bx++)
-                {
-                    LoadBlock(srcFixed, width, bx, by, block);
-                    for (int i = 0; i < 16; i++)
-                    {
-                        alphas[i] = block[i * 4 + 3];
-                    }
+                EncodeRowBc3(src, width, blocksW, by, dstBase + by * blocksW * 16);
+            }
+        }
+    }
+
+    private static void EncodeRowBc3(byte* src, int width, int blocksW, int by, byte* dst)
+    {
+        byte* block = stackalloc byte[64];
+        byte* alphas = stackalloc byte[16];
+        for (int bx = 0; bx < blocksW; bx++)
+        {
+            LoadBlock(src, width, bx, by, block);
+            for (int k = 0; k < 16; k++)
+            {
+                alphas[k] = block[k * 4 + 3];
+            }
 
                     EncodeAlphaBlock(alphas, dst);
                     EncodeColorBlock(block, out int q0, out int q1, out uint indices);
@@ -122,9 +150,7 @@ internal static unsafe class BcEncoder
                     dst[13] = (byte)(indices >> 8);
                     dst[14] = (byte)(indices >> 16);
                     dst[15] = (byte)(indices >> 24);
-                    dst += 16;
-                }
-            }
+            dst += 16;
         }
     }
 

@@ -1,3 +1,11 @@
+### Faster texture encoding
+
+* ETC2 and BC1/BC3 blocks are now encoded one block row at a time in parallel, the same way ASTC
+  already was. The output is bit-identical to the serial path (verified by decoding both and comparing
+  the PNGs). Measured on a 2048x2048 source: ETC2 6.29 s -> 1.94 s, DXT1 0.41 s -> 0.32 s; at 4096
+  ETC2 goes from 22.7 s to 5.5 s.
+* Fixed the last build warning (`CS8601` in `tools/AstcEncCheck`).
+
 ### GUI polish
 
 * New queue rows: a status glyph per file (queued, running, done, failed, skipped), the file size on

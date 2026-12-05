@@ -60,7 +60,7 @@ internal static class Program
             return 2;
         }
 
-        _tempDir = Environment.GetEnvironmentVariable("ASTC_ENC_TMP");
+        _tempDir = Environment.GetEnvironmentVariable("ASTC_ENC_TMP") ?? string.Empty;
         if (string.IsNullOrWhiteSpace(_tempDir))
             _tempDir = Path.Combine(Directory.GetCurrentDirectory(), "tmp", "astc-enc-check");
         Directory.CreateDirectory(_tempDir);
