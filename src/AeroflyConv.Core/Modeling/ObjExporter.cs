@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Af4.Tmb;
 using AeroflyConv.Core.Aerofly;
 using AeroflyConv.Core.Media;
 using AeroflyConv.Core.Textures;
@@ -73,7 +74,7 @@ public static class ObjExporter
         foreach (TmbMaterial material in scene.Materials)
             foreach (string channel in channels)
             {
-                TmbTextureRef? texture = material.Texture(channel);
+                TmbTexture? texture = material.Texture(channel);
                 if (texture is null || texture.Name.Length == 0) continue;
                 if (!requested.Contains(texture.Name, StringComparer.OrdinalIgnoreCase)) requested.Add(texture.Name);
             }
@@ -93,7 +94,7 @@ public static class ObjExporter
                 string materialName = MaterialName(material, materialIndex);
                 foreach (string channel in channels)
                 {
-                    TmbTextureRef? texture = material.Texture(channel);
+                    TmbTexture? texture = material.Texture(channel);
                     if (texture is null || texture.Name.Length == 0) continue;
                     if (textureFiles.ContainsKey(texture.Name)) continue;
                     (string? file, string kind) = ResolveDetailed(lookup, texture.Name, preferred);
@@ -129,7 +130,7 @@ public static class ObjExporter
         {
             foreach (string channel in channels)
             {
-                TmbTextureRef? texture = material.Texture(channel);
+                TmbTexture? texture = material.Texture(channel);
                 if (texture is null || texture.Name.Length == 0) continue;
                 if (!textureFiles.ContainsKey(texture.Name) && !missing.Contains(texture.Name))
                     missing.Add(texture.Name);
@@ -292,7 +293,7 @@ public static class ObjExporter
         return v.ToString(Inv);
     }
 
-    private static void AppendMap(StringBuilder mtl, string keyword, TmbTextureRef? texture, Dictionary<string, string> files)
+    private static void AppendMap(StringBuilder mtl, string keyword, TmbTexture? texture, Dictionary<string, string> files)
     {
         if (texture is null || texture.Name.Length == 0) return;
         if (files.TryGetValue(texture.Name, out string? png))

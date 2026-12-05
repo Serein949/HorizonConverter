@@ -36,6 +36,7 @@ public sealed class GpuAstcActivity : Activity
     protected override void OnCreate(global::Android.OS.Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        AndroidImageDecoder.Install();
 
         string block = Intent?.GetStringExtra(ExtraBlock) ?? "6x6";
         string source = Intent?.GetStringExtra(ExtraSource) ?? "src.png";

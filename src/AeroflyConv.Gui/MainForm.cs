@@ -19,6 +19,7 @@ internal sealed class MainForm : Form
     private readonly CheckBox _flipCheck = new();
     private readonly CheckBox _yUpCheck = new();
     private readonly CheckBox _spCheck = new();
+    private readonly CheckBox _windingCheck = new();
     private readonly GlassSelect _qualitySelect = new();
     private Label? _sizeLabel;
     private Label? _qualityLabel;
@@ -48,6 +49,7 @@ internal sealed class MainForm : Form
     private bool _mipmapsRelevant;
     private bool _yUpRelevant;
     private bool _spRelevant;
+    private bool _windingRelevant;
     private bool _compressRelevant;
 
     private static readonly (string Category, NavEntry[] Items)[] Modes =
@@ -316,10 +318,14 @@ internal sealed class MainForm : Form
         ConfigureCheck(_compressCheck, "Compress TTX (LZHAM)");
         ConfigureCheck(_yUpCheck, "Y-up (Blender / glTF)");
         ConfigureCheck(_spCheck, "Substance-friendly (flat textures)");
+        ConfigureCheck(_windingCheck, "Clockwise winding (X-Plane OBJ8)");
         _yUpCheck.Margin = new Padding(0, 0, 26, 0);
         _yUpCheck.Visible = false;
         _spCheck.Margin = new Padding(0, 0, 8, 0);
         _spCheck.Visible = false;
+        _windingCheck.Margin = new Padding(0, 0, 26, 0);
+        _windingCheck.Visible = false;
+        _windingCheck.Checked = true;
         _mipmapsCheck.Checked = true;
         _compressCheck.Checked = true;
         _flipCheck.Margin = new Padding(0, 0, 26, 0);
@@ -328,6 +334,7 @@ internal sealed class MainForm : Form
         row2.Controls.Add(_mipmapsCheck);
         row2.Controls.Add(_compressCheck);
         row2.Controls.Add(_yUpCheck);
+        row2.Controls.Add(_windingCheck);
         row2.Controls.Add(_spCheck);
 
         var row3 = new FlowLayoutPanel
@@ -592,12 +599,18 @@ internal sealed class MainForm : Form
             ConversionMode.TmbToObj or ConversionMode.ModelToTmb;
         _mipmapsRelevant = mode == ConversionMode.PngToTtc;
         _compressRelevant = mode is ConversionMode.PngToTtx or ConversionMode.TtxToTtx;
-        _yUpRelevant = mode == ConversionMode.TmbToObj;
+        _yUpRelevant = mode is ConversionMode.TmbToObj or ConversionMode.ModelToTmb;
         _yUpCheck.Visible = _yUpRelevant;
         _yUpCheck.Enabled = _yUpRelevant;
+        _yUpCheck.Text = mode == ConversionMode.ModelToTmb
+            ? "Source is Y-up (Blender / Max)"
+            : "Y-up (Blender / glTF)";
+        _yUpCheck.Checked = mode == ConversionMode.ModelToTmb;
         _spRelevant = mode == ConversionMode.TmbToObj;
         _spCheck.Visible = _spRelevant;
         _spCheck.Enabled = _spRelevant;
+        _windingRelevant = mode == ConversionMode.ModelToTmb;
+        _windingCheck.Visible = _windingRelevant;
         _flipCheck.Enabled = _flipRelevant;
         _flipCheck.Checked = _flipRelevant && mode != ConversionMode.TmbToObj;
         _flipCheck.Text = mode is ConversionMode.TmbToObj or ConversionMode.ModelToTmb
@@ -815,8 +828,10 @@ internal sealed class MainForm : Form
             FitExistingTexture = _sizeSelect.SelectedIndex <= 0,
             ModelTextures = true,
             ModelFlipV = _flipCheck.Checked,
-            ModelYUp = _yUpCheck.Checked,
+            ModelYUp = mode == ConversionMode.TmbToObj && _yUpCheck.Checked,
+            ModelSourceYUp = mode != ConversionMode.ModelToTmb || _yUpCheck.Checked,
             ModelSubstance = _spCheck.Checked,
+            ModelReverseWinding = _windingCheck.Checked,
             ModelTextureFormat = SelectedTtxFormat,
             ModelImportFlipV = _flipCheck.Checked,
             AstcQuality = _qualitySelect.SelectedIndex switch
@@ -905,6 +920,7 @@ internal sealed class MainForm : Form
         _flipCheck.Enabled = !busy && _flipRelevant;
         _mipmapsCheck.Enabled = !busy && _mipmapsRelevant;
         _compressCheck.Enabled = !busy && _compressRelevant;
+        _windingCheck.Enabled = !busy && _windingRelevant;
         Cursor = busy ? Cursors.WaitCursor : Cursors.Default;
     }
 

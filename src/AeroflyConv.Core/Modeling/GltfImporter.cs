@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
+using Af4.Tmb;
 using AeroflyConv.Core.Aerofly;
 
 namespace AeroflyConv.Core.Modeling;
@@ -60,7 +61,7 @@ public static class GltfImporter
             {
                 Id = 1000 + result.Scene.Geometries.Count,
                 Name = Sanitise(partName),
-                Tag = options.DefaultTag ?? "",
+                Tag = TmbGeometryConventions.TagBytes(options.DefaultTag),
             };
 
             var byMaterial = new Dictionary<int, List<Primitive>>();
@@ -482,7 +483,7 @@ public static class GltfImporter
 
         return new TmbPatch
         {
-            NumFaces = indices.Count / 3,
+            NumFaces = TmbGeometryConventions.FaceCount(indices.Count / 3),
             MaterialId = materialIndex,
             Vertices = verts.ToArray(),
             Indices = indices.ToArray(),
@@ -555,7 +556,7 @@ public static class GltfImporter
             if (bytes is null)
             {
                 // Do not cache the name: a later material pointing at the same broken image must
-                // warn again instead of emitting a TmbTextureRef for a .ttx that will never exist.
+                // warn again instead of emitting a TmbTexture for a .ttx that will never exist.
                 warnings.Add($"image '{textureName}' could not be read; the texture reference is dropped");
                 return;
             }
@@ -570,7 +571,7 @@ public static class GltfImporter
             textures.Add(new ModelTexture(textureName!, path, uri is null || uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ? bytes : null));
         }
 
-        material.Textures.Add(new TmbTextureRef { Channel = channel, Name = textureName! });
+        material.Textures.Add(new TmbTexture { Channel = channel, Name = textureName! });
     }
 
     private static string? Stem(JsonElement image)

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Af4.Tmb;
 using AeroflyConv.Core.Aerofly;
 using AeroflyConv.Core.Media;
 using AeroflyConv.Core.Modeling;
@@ -102,10 +103,19 @@ public sealed class ConvertOptions
 
     /// <summary>Flip v when importing a model (OBJ has v=0 at the bottom, Aerofly at the top).</summary>
     public bool ModelImportFlipV { get; set; } = true;
-    /// <summary>Write the emitted .ttx into a "&lt;name&gt;_textures" sub folder instead of next to the .tmb.</summary>
+    /// <summary>
+    /// Kept so old scripts still parse, but unusable: the engine only looks for .ttx next to the
+    /// .tmb and drops parts whose textures it cannot find (verified in game), so the conversion
+    /// refuses this option instead of writing a model that loads with holes.
+    /// </summary>
     public bool ModelTextureSubdir { get; set; }
     /// <summary>OBJ only: treat the source as Y-up (Blender/Max/Maya default) and rotate it to Aerofly's Z-up.</summary>
     public bool ModelSourceYUp { get; set; } = true;
+    /// <summary>
+    /// OBJ only: swap the last two indices of every triangle. X-Plane OBJ8 files are clockwise and
+    /// need it; Blender and most other exporters are counter-clockwise and must keep their winding.
+    /// </summary>
+    public bool ModelReverseWinding { get; set; } = true;
     /// <summary>Emit a collision mesh per part (default on; the engine uses it for contacts).</summary>
     public bool ModelBuildCollision { get; set; } = true;
 
@@ -216,6 +226,7 @@ public static class Converter
         if (!string.IsNullOrEmpty(options.MirrorRoot))
         {
             string dir = Path.GetDirectoryName(input) ?? "";
+            if (dir.Length == 0) dir = ".";   // a bare file name has no directory part
             relative = Path.GetRelativePath(options.MirrorRoot!, dir);
             if (relative == "." || relative.StartsWith("..", StringComparison.Ordinal))
                 relative = "";
@@ -757,7 +768,7 @@ public static class Converter
     private static string TmbToObj(string input, string output, ConvertOptions options, Action<string>? log)
     {
         log?.Invoke($"Reading {Path.GetFileName(input)} ...");
-        TmbScene scene = TmbReader.Read(input);
+        TmbScene scene = TmbReader.Load(input);
         if (scene.Geometries.Count == 0)
             throw new AeroflyFormatException("no geometry in this file (is it a .tmb scene?)");
 
@@ -784,6 +795,11 @@ public static class Converter
     /// <summary>OBJ / glTF (+materials +images) -> Aerofly .tmb with a sibling folder of .ttx files.</summary>
     private static string ModelToTmb(string input, string output, ConvertOptions options, Action<string>? log)
     {
+        if (options.ModelTextureSubdir)
+            throw new AeroflyFormatException(
+                "--texture-subdir cannot produce a loadable model: the engine only looks for .ttx " +
+                "next to the .tmb and silently drops the parts whose textures it cannot find");
+
         log?.Invoke($"Reading {Path.GetFileName(input)} ...");
         var importOptions = new ModelImportOptions
         {
@@ -791,7 +807,7 @@ public static class Converter
             ShaderHint = options.ModelShaderHint,
             SourceYUp = options.ModelSourceYUp,
             BuildCollision = options.ModelBuildCollision,
-            ReverseWinding = true,
+            ReverseWinding = options.ModelReverseWinding,
             Log = log,
         };
         string extension = Path.GetExtension(input).ToLowerInvariant();
@@ -841,12 +857,12 @@ public static class Converter
             }
         }
 
-        byte[] tmb = imported.Scene.ToTmb(compress: options.CompressTtx);
+        byte[] tmb = TmbWriter.ToFile(imported.Scene, options.CompressTtx);
         File.WriteAllBytes(output, tmb);
 
         // Read our own output back: catches container/layout mistakes without launching the game.
         // The bytes may be a wrapped (LZHAM) blob or a plain tree, depending on --no-compress.
-        TmbScene verify = TmbReader.FromNodes(TmTree.ParseBytes(tmb));
+        TmbScene verify = TmbReader.FromNodes(TmTree.ParseBytes(tmb), output);
         // Compare by index and triangle count: names can legitimately collide after Sanitise and
         // the shipped data itself contains duplicate part names.
         if (verify.Geometries.Count != imported.Scene.Geometries.Count)
@@ -864,11 +880,22 @@ public static class Converter
                     $"round-trip check failed, part {part} '{expected.Name}' has {expectedFaces} faces but {actualFaces} came back");
         }
 
+        if (options.ModelTextures) VerifyTextures(imported.Scene, output, log);
+
         string summary = $"{imported.Parts} parts, {imported.Triangles:N0} triangles, " +
                          $"{imported.Scene.Materials.Count} materials, {textures} textures, {tmb.Length:N0} bytes" +
                          $" (round-trip verified: {verify.Geometries.Count} parts)";
         return summary;
     }
+
+    /// <summary>
+    /// Every texture a scene references must sit next to its .tmb. The renderer does not search
+    /// project folders: an airplane with one missing .ttx loses the whole part in the air, so this
+    /// fails the conversion instead of letting the model load with holes.
+    /// </summary>
+    public static void VerifyTextures(TmbScene scene, string tmbPath, Action<string>? log) =>
+        TmbTextureAudit.Ensure(scene, tmbPath, log);
+
     /// <summary>Metadata-only description of a file (used by --info).</summary>
     public static string Describe(string input)
     {
@@ -900,7 +927,7 @@ public static class Converter
             }
             case ".tmb" or ".tmo":
             {
-                TmbScene scene = TmbReader.FromNodes(TmTree.ParseBytes(raw));
+                TmbScene scene = TmbReader.FromNodes(TmTree.ParseBytes(raw), input);
                 return $"3D model {TmbReader.FormatStats(scene)}";
             }
             case ".toc" or ".tsc" or ".wad" or ".tsl":

@@ -1,3 +1,6 @@
+using Af4.Tmb;
+using AeroflyConv.Core;
+using AeroflyConv.Core.Tm;
 using AeroflyConv.Core.Aerofly;
 using AeroflyConv.Core.Conversion;
 
@@ -18,8 +21,11 @@ internal static class Program
                         !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HORIZON_SKIP_SLOW"));
 
         Run("quad hull is a triangle list", QuadHull);
+        Run("missing texture fails the conversion", MissingTexture);
         if (skipSlow) Console.WriteLine("skip: A350 hull (slow)");
         else Run("A350 hull matches geometry", A350Hull);
+        if (skipSlow) Console.WriteLine("skip: shipped tmb round trip (slow)");
+        else Run("shipped aircraft tmb round trips byte exactly", ShippedRoundTrip);
 
         Console.WriteLine(_failures == 0 ? "RESULT: all checks passed" : $"RESULT: {_failures} check(s) failed");
         return _failures == 0 ? 0 : 1;
@@ -63,7 +69,7 @@ internal static class Program
             if (!outcome.Ok || !File.Exists(tmb))
                 throw new InvalidOperationException(outcome.Summary);
 
-            TmbScene scene = TmbReader.Read(tmb);
+            TmbScene scene = TmbReader.Load(tmb);
             if (scene.Geometries.Count != 1)
                 throw new InvalidOperationException($"expected 1 part, got {scene.Geometries.Count}");
 
@@ -116,7 +122,7 @@ internal static class Program
             if (!back.Ok || !File.Exists(tmb))
                 throw new InvalidOperationException($"obj2tmb failed: ok={back.Ok} output={back.Output} error={back.Error} log={string.Join(" | ", logs)}");
 
-            TmbScene scene = TmbReader.Read(tmb);
+            TmbScene scene = TmbReader.Load(tmb);
             if (scene.Geometries.Count == 0)
                 throw new InvalidOperationException("no parts were written");
 
@@ -133,22 +139,24 @@ internal static class Program
     private static void AssertHull(TmbGeometry geometry, int patchIndices)
     {
         const double tolerance = 1e-4;
+        TmbCollisionMesh hull = geometry.Collision ??
+            throw new InvalidOperationException($"{geometry.Name}: no collision hull was written");
 
-        if (geometry.CollisionIndices.Count != patchIndices)
+        if (hull.FaceIndices.Length != patchIndices)
             throw new InvalidOperationException(
-                $"{geometry.Name}: hull has {geometry.CollisionIndices.Count} indices, expected {patchIndices}");
+                $"{geometry.Name}: hull has {hull.FaceIndices.Length} indices, expected {patchIndices}");
 
-        if (geometry.CollisionIndices.Count % 3 != 0)
+        if (hull.FaceIndices.Length % 3 != 0)
             throw new InvalidOperationException(
                 $"{geometry.Name}: hull index count is not a multiple of 3");
 
-        foreach (uint index in geometry.CollisionIndices)
+        foreach (uint index in hull.FaceIndices)
         {
-            if (index * 3 + 2 >= geometry.CollisionPoints.Count)
+            if (index * 3 + 2 >= hull.Points.Length)
                 throw new InvalidOperationException($"{geometry.Name}: hull index {index} is out of range");
         }
 
-        (double x0, double y0, double z0, double x1, double y1, double z1) = Bounds(geometry.CollisionPoints);
+        (double x0, double y0, double z0, double x1, double y1, double z1) = Bounds(hull.Points);
         (double gx0, double gy0, double gz0, double gx1, double gy1, double gz1) = GeometryBounds(geometry);
 
         double worst = Math.Max(
@@ -210,5 +218,86 @@ internal static class Program
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// A texture reference without a neighbouring .ttx makes the engine drop the whole part, so the
+    /// converter must reject that combination instead of writing a model with invisible geometry.
+    /// </summary>
+    private static void MissingTexture()
+    {
+        var scene = new TmbScene();
+        var material = new TmbMaterial { Name = "m", ShaderHint = "standard exterior" };
+        material.Textures.Add(new TmbTexture { Channel = "diffuse", Name = "not_there" });
+        scene.Materials.Add(material);
+        scene.Geometries.Add(new TmbGeometry { Id = 1000, Name = "p" });
+
+        string folder = Path.Combine(WorkRoot, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string tmb = Path.Combine(folder, "probe.tmb");
+            TmbWriter.Save(scene, tmb, compress: false);
+
+            bool rejected = false;
+            try
+            {
+                Converter.VerifyTextures(scene, tmb, null);
+            }
+            catch (AeroflyFormatException)
+            {
+                rejected = true;
+            }
+
+            if (!rejected)
+                throw new InvalidOperationException("a texture reference without a .ttx was accepted");
+
+            File.WriteAllBytes(Path.Combine(folder, "not_there.ttx"), [0]);
+            Converter.VerifyTextures(scene, tmb, null);
+        }
+        finally
+        {
+            try { Directory.Delete(folder, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    /// <summary>
+    /// The shared reader/writer pair must reproduce a shipped aircraft .tmb down to the byte,
+    /// which is the only cheap proof that chunk order, empty containers and payload sizes are right.
+    /// </summary>
+    private static void ShippedRoundTrip()
+    {
+        string source = Environment.GetEnvironmentVariable("HORIZON_A320_TMB") ?? Path.Combine(
+            @"E:\SteamLibrary\steamapps\common\Aerofly FS 4 Flight Simulator\aircraft\a320",
+            "a320.tmb");
+        if (!File.Exists(source))
+        {
+            Console.WriteLine($"     (no model at {source}, skipped)");
+            return;
+        }
+
+        byte[] original = File.ReadAllBytes(source);
+        TmbScene scene = TmbReader.Parse(original);
+        if (scene.Geometries.Count == 0)
+            throw new InvalidOperationException("the shipped model parsed into zero parts");
+
+        byte[] expected = TmTree.Write(TmTree.Parse(TmCompress.InflateFile(original)).ToArray());
+        byte[] written = TmbWriter.ToPlain(scene);
+        if (!written.AsSpan().SequenceEqual(expected))
+        {
+            int at = 0;
+            while (at < Math.Min(written.Length, expected.Length) && written[at] == expected[at]) at++;
+            throw new InvalidOperationException(
+                $"plain bytes differ at offset {at} ({written.Length} written, {expected.Length} expected)");
+        }
+
+        TmbScene again = TmbReader.ParsePlain(written);
+        if (again.Geometries.Count != scene.Geometries.Count)
+            throw new InvalidOperationException(
+                $"{again.Geometries.Count} parts came back, {scene.Geometries.Count} went in");
+
+        List<string> differences = TmbSceneComparer.Differences(scene, again);
+        if (differences.Count != 0)
+            throw new InvalidOperationException(string.Join(" | ", differences.Take(3)));
     }
 }

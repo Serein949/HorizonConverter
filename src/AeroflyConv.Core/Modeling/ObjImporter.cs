@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Af4.Tmb;
 using AeroflyConv.Core.Aerofly;
 
 namespace AeroflyConv.Core.Modeling;
@@ -122,7 +123,7 @@ public static class ObjImporter
             {
                 Id = 1000 + result.Scene.Geometries.Count,
                 Name = Sanitise(objectName.Length == 0 ? "default" : objectName),
-                Tag = options.DefaultTag ?? "",
+                Tag = TmbGeometryConventions.TagBytes(options.DefaultTag),
             };
 
             foreach ((string materialName, List<int[]> tris) in groups[objectName])
@@ -247,7 +248,7 @@ public static class ObjImporter
 
         return new TmbPatch
         {
-            NumFaces = tris.Count / 3,
+            NumFaces = TmbGeometryConventions.FaceCount(tris.Count / 3),
             MaterialId = materialIndex,
             Vertices = verts.ToArray(),
             Indices = indices,
@@ -293,7 +294,7 @@ public static class ObjImporter
         string name = Sanitise(Path.GetFileNameWithoutExtension(path));
         if (!textures.Any(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)))
             textures.Add(new ModelTexture(name, path));
-        material.Textures.Add(new TmbTextureRef { Channel = channel, Name = name });
+        material.Textures.Add(new TmbTexture { Channel = channel, Name = name });
     }
 
     private static void ParseMtl(string path, Dictionary<string, MaterialInfo> materials, ModelImportOptions options)

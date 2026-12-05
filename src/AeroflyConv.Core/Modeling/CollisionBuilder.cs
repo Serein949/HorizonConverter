@@ -1,3 +1,4 @@
+using Af4.Tmb;
 using AeroflyConv.Core.Aerofly;
 
 namespace AeroflyConv.Core.Modeling;
@@ -81,8 +82,11 @@ public static class CollisionBuilder
                 $"{geometry.Name}: collision hull has {faces.Count} indices, which is not a multiple of 3");
         }
 
-        geometry.CollisionPoints.AddRange(points);
-        geometry.CollisionIndices.AddRange(faces);
+        geometry.Collision = new TmbCollisionMesh
+        {
+            Points = [.. points],
+            FaceIndices = [.. faces],
+        };
     }
 
     /// <summary>Offset of the position slot: the first attribute that has three components.</summary>

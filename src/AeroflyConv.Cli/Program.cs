@@ -133,6 +133,15 @@ internal static class Program
                 case "--texture-subdir":
                     options.ModelTextureSubdir = true;
                     break;
+                case "--obj-winding":
+                    options.ModelReverseWinding = RequireArg(args, ref i, arg) switch
+                    {
+                        "flip" => true,
+                        "keep" => false,
+                        var bad => throw new ArgumentException(
+                            $"--obj-winding expects keep or flip, got '{bad}'"),
+                    };
+                    break;
                 case "--obj-y-up":
                     options.ModelSourceYUp = true;
                     break;
@@ -337,10 +346,12 @@ internal static class Program
                 --tmb-format <fmt>  obj2tmb: texture format for the emitted .ttx files
                                     (dxt1, dxt5, type_rgba, astc6x6, ... default: by alpha)
                 --no-import-flip    obj2tmb: keep UVs as stored (v=0 at the bottom)
-                --texture-subdir    obj2tmb: put the .ttx into "<name>_textures" instead of
-                                    next to the .tmb (default: next to it, like shipped aircraft)
+                --texture-subdir    obj2tmb: rejected - the engine only looks for .ttx next to the
+                                    .tmb and drops parts whose textures are missing
                 --obj-keep-axis     obj2tmb: OBJ is already Z-up (e.g. written by this tool);
                                     default rotates Y-up sources to Z-up
+                --obj-winding <m>   obj2tmb: keep (Blender, most exporters) or flip (X-Plane OBJ8,
+                                    the default; flip swaps the last two indices of each triangle)
                 --shader-hint <h>   obj2tmb: shader for every material (default "standard exterior";
                                     use "glass exterior" for transparent parts)
                               --no-collision      obj2tmb: skip the per-part collision mesh

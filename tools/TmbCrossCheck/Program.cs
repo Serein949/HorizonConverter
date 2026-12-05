@@ -1,12 +1,14 @@
-using AeroflyConv.Core.Aerofly;
+using Af4.Tmb;
 using AeroflyConv.Core.Tm;
 
 namespace TmbCrossCheck;
 
 /// <summary>
-/// Reads a .tmb with this project's reader, writes it again with the xp2af4 reference writer
-/// (a separate implementation), reads that file back with our reader and compares the two
-/// results part by part. Catches layout drift between the two writers without launching the game.
+/// Writes a .tmb with the xp2af4 reference writer (an independent implementation of the same
+/// container), reads it back with Af4.Tmb and compares parts, faces and names part by part.
+/// Both sides now share the container layer (Af4.Tm.Core), so what this still catches is
+/// writer-level drift: id numbering, material ordering, patch representation, collision handling.
+/// Run it against a shipped model before touching either writer.
 /// </summary>
 internal static class Program
 {
@@ -22,7 +24,7 @@ internal static class Program
         TmbScene original;
         try
         {
-            original = TmbReader.FromNodes(TmTree.Parse(TmCompress.InflateFile(File.ReadAllBytes(path))));
+            original = TmbReader.FromNodes(TmTree.Parse(TmCompress.InflateFile(File.ReadAllBytes(path))), path);
         }
         catch (Exception ex)
         {
@@ -45,14 +47,29 @@ internal static class Program
             return 1;
         }
 
+        // The game folder is often write protected, so fall back to the tool folder.
         string temp = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "tmb-crosscheck.tmb");
-        File.WriteAllBytes(temp, bytes);
+        try
+        {
+            File.WriteAllBytes(temp, bytes);
+        }
+        catch (IOException)
+        {
+            temp = Path.Combine(AppContext.BaseDirectory, "tmb-crosscheck.tmb");
+            File.WriteAllBytes(temp, bytes);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            temp = Path.Combine(AppContext.BaseDirectory, "tmb-crosscheck.tmb");
+            File.WriteAllBytes(temp, bytes);
+        }
+
         Console.WriteLine($"xp2af4 wrote {bytes.Length:N0} bytes -> {temp}");
 
         TmbScene rebuilt;
         try
         {
-            rebuilt = TmbReader.FromNodes(TmTree.Parse(TmCompress.InflateFile(bytes)));
+            rebuilt = TmbReader.FromNodes(TmTree.Parse(TmCompress.InflateFile(bytes)), temp);
         }
         catch (Exception ex)
         {
@@ -89,7 +106,7 @@ internal static class Program
                 }
                 // Collision hulls are rebuilt by each writer with its own simplification, so
                 // point counts and hull bounds are expected to differ. Report, do not fail.
-                if (!SameBounds(a.CollisionPoints, b.CollisionPoints)) collisionDiffs++;
+                if (!SameBounds(a.Collision?.Points, b.Collision?.Points)) collisionDiffs++;
             }
         }
 
@@ -104,9 +121,10 @@ internal static class Program
 #endif
     }
 
-    private static bool SameBounds(List<float> a, List<float> b)
+    private static bool SameBounds(float[]? a, float[]? b)
     {
-        if (a.Count == 0 || b.Count == 0) return a.Count == b.Count;
+        if (a is null || b is null) return a is null && b is null;
+        if (a.Length == 0 || b.Length == 0) return a.Length == b.Length;
         (double[] minA, double[] maxA) = Box(a);
         (double[] minB, double[] maxB) = Box(b);
         for (int axis = 0; axis < 3; axis++)
@@ -118,11 +136,11 @@ internal static class Program
         return true;
     }
 
-    private static (double[] Min, double[] Max) Box(List<float> points)
+    private static (double[] Min, double[] Max) Box(float[] points)
     {
         double[] min = [double.MaxValue, double.MaxValue, double.MaxValue];
         double[] max = [double.MinValue, double.MinValue, double.MinValue];
-        for (int i = 0; i + 2 < points.Count; i += 3)
+        for (int i = 0; i + 2 < points.Length; i += 3)
             for (int axis = 0; axis < 3; axis++)
             {
                 double value = points[i + axis];
@@ -136,9 +154,13 @@ internal static class Program
     private static int Faces(TmbGeometry geometry)
     {
         int faces = 0;
-        foreach (TmbPatch patch in geometry.Patches) faces += patch.Indices.Length / 3;
+        foreach (TmbPatch patch in geometry.Patches) faces += Indices(patch).Length / 3;
         return faces;
     }
+
+    /// <summary>Most shipped patches are triangle strips, so both counting and mapping expand them.</summary>
+    private static uint[] Indices(TmbPatch patch) =>
+        patch.Indices.Length > 0 ? patch.Indices : TmbStrips.Expand(patch.StripIndices);
 
     private static int TriangleCount(TmbScene scene)
     {
@@ -154,7 +176,7 @@ internal static class Program
         foreach (TmbMaterial material in scene.Materials)
         {
             var mapped = new Xp2Af4.Tgi.Material { Name = material.Name, Texture = material.Textures.FirstOrDefault()?.Name ?? "" };
-            foreach (TmbTextureRef texture in material.Textures)
+            foreach (TmbTexture texture in material.Textures)
                 if (!mapped.Channels.Contains(texture.Channel)) mapped.Channels.Add(texture.Channel);
             list.Add(mapped);
         }
@@ -176,7 +198,7 @@ internal static class Program
 
                 var mappedPatch = new Xp2Af4.Tgi.Patch { Material = material?.Name ?? "" };
                 mappedPatch.Verts.AddRange(patch.Vertices);
-                foreach (uint index in patch.Indices) mappedPatch.Tris.Add((int)index);
+                foreach (uint index in Indices(patch)) mappedPatch.Tris.Add((int)index);
                 mapped.Patches.Add(mappedPatch);
             }
 
