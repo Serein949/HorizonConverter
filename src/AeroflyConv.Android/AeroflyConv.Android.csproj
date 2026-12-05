@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationId>com.horizonconverter.app</ApplicationId>
-    <ApplicationVersion>5</ApplicationVersion>
+    <ApplicationVersion>6</ApplicationVersion>
     <ApplicationDisplayVersion>1.1</ApplicationDisplayVersion>
     <Version>1.1.0</Version>
     <Product>Horizon Converter</Product>

@@ -1,3 +1,13 @@
+### TTC payload is now tmcompress (LZHAM)
+
+* Scenery .ttc files are written with the same tmcompress container the game ships instead of a
+  zlib body. Every shipped tile and the reference sample use it, and a zlib body only round-tripped
+  through our own reader.
+* The ETC2 block stream was verified against an independent decoder (texture2ddecoder): decoding our
+  blocks gives 49.98 dB against the source, so the blocks were never the problem.
+* New test: `etc2 ttc uses the tmcompress payload` checks the payload marker, the format id and a
+  30 dB round trip.
+
 ### Explicit target platform (no more auto)
 
 * The format picker no longer hides a `dxt_auto` entry that guesses between DXT1 and DXT5 from the

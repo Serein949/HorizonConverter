@@ -213,9 +213,10 @@ public static class TtcFile
         };
     }
 
-    /// <summary>Encodes RGBA8 into a native TTC (zlib payload, full mip chain by default).</summary>
+    /// <summary>Encodes RGBA8 into a native TTC (tmcompress/LZHAM payload, full mip chain by default).</summary>
     public static EncodeResult Encode(byte[] rgba, int width, int height, string format,
-        bool flip = true, bool mipmaps = true, int? extra = null, string? sourcePath = null)
+        bool flip = true, bool mipmaps = true, int? extra = null, string? sourcePath = null,
+        bool lzham = true)
     {
         string fmt = NormalizeFormat(format);
         if (flip) rgba = MipChain.FlipVertical(rgba, width, height);
@@ -260,7 +261,7 @@ public static class TtcFile
                 $"GPU payload {pixels.Length} != expected {expected} for {width}x{height} mips={mips}");
 
         int extraValue = extra ?? ZoomFromName(sourcePath);
-        byte[] data = Build(zipPayload: true, pixels, width, height, mips, fmt, extraValue, preview);
+        byte[] data = Build(zipPayload: !lzham, pixels, width, height, mips, fmt, extraValue, preview, lzham);
         return new EncodeResult
         {
             Width = width,
@@ -268,7 +269,7 @@ public static class TtcFile
             Format = fmt,
             Mips = mips,
             Extra = extraValue,
-            PayloadMethod = "zlib",
+            PayloadMethod = lzham ? "lzham" : "zlib",
             Data = data,
         };
     }
@@ -337,10 +338,15 @@ public static class TtcFile
     }
 
     public static byte[] Build(bool zipPayload, byte[] pixels, int width, int height, int mips,
-        string format, int extra, uint preview)
+        string format, int extra, uint preview, bool lzhamPayload = false)
     {
         byte[] body;
-        if (zipPayload)
+        if (lzhamPayload)
+        {
+            // The game's own scenery tiles use the tmcompress container (LZHAM), not zlib.
+            body = TmCompress.Compress(pixels);
+        }
+        else if (zipPayload)
         {
             using var output = new MemoryStream(pixels.Length / 2 + 256);
             using (var zlib = new ZLibStream(output, CompressionLevel.Fastest, leaveOpen: true))

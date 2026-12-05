@@ -3,6 +3,7 @@ using AeroflyConv.Core;
 using AeroflyConv.Core.Tm;
 using AeroflyConv.Core.Aerofly;
 using AeroflyConv.Core.Conversion;
+using AeroflyConv.Core.Textures;
 
 namespace AeroflyConv.Tests;
 
@@ -22,6 +23,7 @@ internal static class Program
 
         Run("quad hull is a triangle list", QuadHull);
         Run("missing texture fails the conversion", MissingTexture);
+        Run("etc2 ttc uses the tmcompress payload", TtcEtc2Payload);
         if (skipSlow) Console.WriteLine("skip: A350 hull (slow)");
         else Run("A350 hull matches geometry", A350Hull);
         if (skipSlow) Console.WriteLine("skip: shipped tmb round trip (slow)");
@@ -299,5 +301,54 @@ internal static class Program
         List<string> differences = TmbSceneComparer.Differences(scene, again);
         if (differences.Count != 0)
             throw new InvalidOperationException(string.Join(" | ", differences.Take(3)));
+    }
+
+    /// <summary>
+    /// The game ships scenery tiles with a tmcompress (LZHAM) payload; a zlib body loads in our own
+    /// reader but is not what the engine writes, so the writer must default to the tmcompress container.
+    /// </summary>
+    private static void TtcEtc2Payload()
+    {
+        const int size = 64;
+        byte[] rgba = new byte[size * size * 4];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                int o = (y * size + x) * 4;
+                rgba[o + 0] = (byte)(x * 4);
+                rgba[o + 1] = (byte)(y * 4);
+                rgba[o + 2] = (byte)((x + y) * 2);
+                rgba[o + 3] = 255;
+            }
+        }
+
+        TtcFile.EncodeResult encoded = TtcFile.Encode(rgba, size, size, "etc2", flip: false);
+        if (encoded.PayloadMethod != "lzham")
+            throw new InvalidOperationException($"TTC payload method is '{encoded.PayloadMethod}', expected lzham");
+
+        TtcFile.TtcInfo info = TtcFile.Parse(encoded.Data);
+        if (info.FormatId != TtcFile.FormatEtc2)
+            throw new InvalidOperationException($"format id {info.FormatId}, expected {TtcFile.FormatEtc2}");
+        if (!TmCompress.IsTmBlob(encoded.Data.AsSpan(TtcFile.HeaderSize)))
+            throw new InvalidOperationException("payload is not a tmcompress blob");
+
+        var decoded = TtcFile.Decode(encoded.Data, flip: false);
+        if (decoded.Width != size || decoded.Height != size)
+            throw new InvalidOperationException($"decoded {decoded.Width}x{decoded.Height}");
+
+        double error = 0;
+        for (int i = 0; i < rgba.Length; i += 4)
+        {
+            for (int c = 0; c < 3; c++)
+            {
+                int d = rgba[i + c] - decoded.Rgba[i + c];
+                error += d * d;
+            }
+        }
+        double mse = error / (size * size * 3);
+        double psnr = 10 * Math.Log10(255 * 255 / Math.Max(mse, 1e-9));
+        if (psnr < 30)
+            throw new InvalidOperationException($"ETC2 round trip is only {psnr:F2} dB");
     }
 }
