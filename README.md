@@ -59,7 +59,7 @@ Both executables are single files with the .NET runtime embedded (~37 MB / ~50 M
 
 ![Horizon Converter GUI](docs/screenshot.png)
 
-Ten modes in the sidebar; drag & drop files or whole folders. Options follow the selected mode (format, texture size, ASTC quality, Y-up, Substance-friendly textures…). Output defaults to the source folder; when that is read-only it falls back to `Documents\HorizonConverter-out`, `%LOCALAPPDATA%`, temp, or next to the exe.
+Thirteen modes in the sidebar; drag & drop files or whole folders. Options follow the selected mode (format, texture size, ASTC quality, Y-up, Substance-friendly textures…). Output defaults to the source folder; when that is read-only it falls back to `Documents\HorizonConverter-out`, `%LOCALAPPDATA%`, temp, or next to the exe.
 
 Keyboard: `Ctrl+O` add files, `Ctrl+Enter` convert, `Del` clear, `Ctrl+Shift+O` open the output folder.
 
@@ -147,7 +147,7 @@ contain duplicates too.
 ## Android app
 
 - Package `com.horizonconverter.app`, label **Horizon Converter**, identical converter core.
-- All ten modes: TTX→PNG, Image→TTX, TTX→TTX, TSB→WAV, Audio→TSB, Audio→WAV, TM→TXT, TTC→PNG, Image→TTC, TMB→OBJ.
+- All modes: TTX→PNG, Image→TTX, TTX→TTX, TMB→OBJ, OBJ→TMB, TSB→WAV, Audio→TSB, Audio→WAV, TTC→PNG, Image→TTC, TM→TXT, ZIP→TME, TME→ZIP.
 - Files come in through the system picker (SAF); results land in `Download/AeroflyConv` (changeable). Model exports are packed as a zip.
 - Fully offline, no network permission. Android 11+ blocks other apps from `Android/data/<package>`, so copy game assets in with a file manager or over USB.
 
@@ -196,7 +196,7 @@ The repo ships self-check tools that compare against independent implementations
 
 - **No FLAC input** since 1.0 (the decoder library had no license). Convert to WAV/MP3/OGG first.
 - Image input is decoded by the host: GDI+ on Windows (PNG/JPG/BMP/GIF), `BitmapFactory` on Android. PSD/TIFF/WebP/TGA/HDR are **not** read.
-- ASTC encoding is single-partition, single-plane: good quality (≈42 dB at 6x6) but not `astcenc -thorough`.
+- ASTC encoding is single-partition, single-plane: good quality (≈42 dB at 6x6 on a diffuse livery) but not `astcenc -thorough`. The standard tier spends about 3.4 s on a 2048² texture with 12 mips, the high tier about 8 s.
 - Some shipped scenery uses texture containers (`map_*.ttc`, format id `0x1234567x`) that neither the original tool nor this one can decode.
 - `.afsenc` (encrypted livery packages) is deliberately unsupported.
 - OBJ export writes geometry, UVs and materials; it does not bake lighting or emit glTF (yet).
