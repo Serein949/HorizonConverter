@@ -78,6 +78,8 @@ internal static class Program
                 {
                     if (args[i] == "--nav" && int.TryParse(args[i + 1], out int navIndex))
                         form.SelectNav(navIndex);
+                    else if (args[i] == "--target" && int.TryParse(args[i + 1], out int targetIndex))
+                        form.SetTargetForScreenshot(targetIndex);
                     else if (args[i] == "--queue" && i + 1 < args.Length)
                         form.QueueForScreenshot(args[i + 1]);
                     else if (args[i] == "--run")

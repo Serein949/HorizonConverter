@@ -1,3 +1,15 @@
+### Explicit target platform (no more auto)
+
+* The format picker no longer hides a `dxt_auto` entry that guesses between DXT1 and DXT5 from the
+  alpha channel. Pick the platform once - **Aerofly FS 4** or **Aerofly FS Global** - and the format
+  list only offers what that build ships: FS4 gets DXT5 / DXT1 / lossless RGBA / R8, FSG gets
+  ASTC 6x6 / ASTC 5x5 / ETC2 / ETC2 RGBA / lossless RGBA. TTC follows the same rule
+  (DXT1/DXT5 vs ETC2/R8). Switching the target keeps the current format when both sides have it.
+* The ASTC quality tier now sits next to Output and only appears when an ASTC format is selected.
+* CLI: `--target fs4|fsg` sets the default texture format (DXT5 / ASTC 6x6) and TTC format
+  (DXT1 / ETC2); an explicit `-f`/`--ttc-format` still wins.
+* Android: the format row no longer starts with "Auto" - the eight entries are the real formats,
+  defaulting to ASTC 6x6 for the mobile build. versionCode 5.
 ### Faster texture encoding
 
 * ETC2 and BC1/BC3 blocks are now encoded one block row at a time in parallel, the same way ASTC

@@ -33,6 +33,9 @@ internal static class Program
         var paths = new List<string>();
         bool info = false;
         bool flipSet = false;
+        bool formatSet = false;
+        bool ttcFormatSet = false;
+        string? target = null;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -54,9 +57,14 @@ internal static class Program
                 case "-f":
                 case "--format":
                     options.TtxFormat = RequireArg(args, ref i, arg);
+                    formatSet = true;
                     break;
                 case "--ttc-format":
                     options.TtcFormat = RequireArg(args, ref i, arg);
+                    ttcFormatSet = true;
+                    break;
+                case "--target":
+                    target = RequireArg(args, ref i, arg).ToLowerInvariant();
                     break;
                 case "-j":
                 case "--jobs":
@@ -173,6 +181,28 @@ internal static class Program
         {
             PrintHelp();
             return 2;
+        }
+
+        // --target picks the platform's native formats instead of guessing from the alpha channel.
+        if (target is not null)
+        {
+            switch (target)
+            {
+                case "fs4":
+                case "pc":
+                    if (!formatSet) options.TtxFormat = "dxt5";
+                    if (!ttcFormatSet) options.TtcFormat = "dxt1";
+                    break;
+                case "fsg":
+                case "global":
+                case "mobile":
+                    if (!formatSet) options.TtxFormat = "astc6x6";
+                    if (!ttcFormatSet) options.TtcFormat = "etc2";
+                    break;
+                default:
+                    Console.Error.WriteLine($"Unknown --target '{target}': use fs4 or fsg.");
+                    return 2;
+            }
         }
 
         // Aerofly stores texture rows bottom-up: texture modes flip unless --no-flip was given.
@@ -324,6 +354,8 @@ internal static class Program
               -d, --outdir <dir>      write outputs below this folder (mirrors input folders).
                                       Needed when the source folder is read-only, e.g. inside the
                                       SteamLibrary game directory.
+                  --target <platform> fs4 (PC: DXT5/DXT1) or fsg (mobile: ASTC 6x6/ETC2);
+                                      sets the default format, --format still wins
               -f, --format <fmt>      TTX target format (default dxt_auto):
                                       dxt_auto, dxt1, dxt5, type_rgba, type_r,
                                       etc2, type_rgba_etc2,

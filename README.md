@@ -59,7 +59,7 @@ Both executables are single files with the .NET runtime embedded (~37 MB / ~50 M
 
 ![Horizon Converter GUI](docs/screenshot.png)
 
-Thirteen modes in the sidebar; drag & drop files or whole folders. Options follow the selected mode (format, texture size, ASTC quality, Y-up, Substance-friendly textures…). Output defaults to the source folder; when that is read-only it falls back to `Documents\HorizonConverter-out`, `%LOCALAPPDATA%`, temp, or next to the exe.
+Thirteen modes in the sidebar; drag & drop files or whole folders. Pick the platform once — **Aerofly FS 4** or **Aerofly FS Global** — and the format list only offers what that build ships (DXT5 / DXT1 / RGBA / R8, or ASTC / ETC2 / RGBA), so there is no guessing “auto” entry any more. Options follow the selected mode (texture size, ASTC quality, Y-up, Substance-friendly textures…). Output defaults to the source folder; when that is read-only it falls back to `Documents\HorizonConverter-out`, `%LOCALAPPDATA%`, temp, or next to the exe.
 
 Keyboard: `Ctrl+O` add files, `Ctrl+Enter` convert, `Del` clear, `Ctrl+Shift+O` open the output folder.
 

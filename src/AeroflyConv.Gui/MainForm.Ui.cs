@@ -56,6 +56,7 @@ internal sealed partial class MainForm
             _outputDirectory = dir;
             _outDirButton.Text = dir;
         }
+        ApplyIndex(_targetSelect, _settings.TargetIndex);
         ApplyIndex(_formatSelect, _settings.FormatIndex);
         ApplyIndex(_threadsSelect, _settings.ThreadsIndex);
         ApplyIndex(_sizeSelect, _settings.SizeIndex);
@@ -97,6 +98,7 @@ internal sealed partial class MainForm
             _settings.WindowWidth = bounds.Width;
             _settings.WindowHeight = bounds.Height;
             _settings.OutputDirectory = _outputDirectory;
+            _settings.TargetIndex = _targetSelect.SelectedIndex;
             _settings.FormatIndex = _formatSelect.SelectedIndex;
             _settings.ThreadsIndex = _threadsSelect.SelectedIndex;
             _settings.SizeIndex = _sizeSelect.SelectedIndex;
@@ -147,6 +149,12 @@ internal sealed partial class MainForm
 
     /// <summary>Test hook: writes the settings file without going through window teardown.</summary>
     internal void SaveSettingsForTest() => PersistSettings();
+
+    /// <summary>Test hook: selects the target platform (0 = FS4, 1 = FSG) before capture.</summary>
+    internal void SetTargetForScreenshot(int index)
+    {
+        if (index >= 0 && index < _targetSelect.Items.Length) _targetSelect.SelectedIndex = index;
+    }
 
     /// <summary>Test hook: kicks off a real conversion so screenshots can show live state.</summary>
     internal void StartConvertForScreenshot() => _ = ConvertAsync();

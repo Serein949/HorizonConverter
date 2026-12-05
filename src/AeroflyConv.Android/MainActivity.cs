@@ -109,9 +109,9 @@ public class MainActivity : Activity
     private PillGroup _sizes = null!;
     private PillGroup _qualities = null!;
 
-    private static readonly string[] FormatLabels = ["Auto", "DXT1", "DXT5", "ETC2", "R8", "RGBA lossless", "ASTC 6x6", "ASTC 5x5"];
-    private static readonly string[] TTXFormats = ["dxt_auto", "dxt1", "dxt5", "etc2", "r8", "type_rgba", "astc6x6", "astc5x5"];
-    private static readonly string[] TtcFormats = ["dxt1", "dxt1", "dxt5", "etc2", "r8", "dxt1", "dxt1", "dxt1"];
+    private static readonly string[] FormatLabels = ["ASTC 6x6", "ASTC 5x5", "ETC2", "ETC2 RGBA", "RGBA lossless", "DXT1", "DXT5", "R8"];
+    private static readonly string[] TTXFormats = ["astc6x6", "astc5x5", "etc2", "type_rgba_etc2", "type_rgba", "dxt1", "dxt5", "r8"];
+    private static readonly string[] TtcFormats = ["dxt1", "dxt1", "etc2", "dxt1", "dxt1", "dxt1", "dxt5", "r8"];
     private static readonly string[] SizeLabels = ["Match original", "4096", "2048", "1024", "Source (max PO2)"];
     private static readonly int?[] SizeValues = [null, 4096, 2048, 1024, null];
     private static readonly string[] QualityLabels = ["Fast", "Standard", "High"];
@@ -432,7 +432,7 @@ public class MainActivity : Activity
         else if (mode == 7)
         {
             _llFormat.Visibility = ViewStates.Visible;
-            SetFormatVisibility([false, true, true, true, true, false, false, false]);
+            SetFormatVisibility([false, false, true, false, false, true, true, true]);
         }
 
         _btnConvert.Text = "Convert";

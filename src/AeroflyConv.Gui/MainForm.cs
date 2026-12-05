@@ -16,6 +16,7 @@ internal sealed partial class MainForm : Form
 
     private readonly NavList _nav = new();
     private readonly GlassSelect _formatSelect = new();
+    private readonly GlassSelect _targetSelect = new();
     private readonly GlassSelect _threadsSelect = new();
     private readonly CheckBox _flipCheck = new();
     private readonly CheckBox _yUpCheck = new();
@@ -40,6 +41,10 @@ internal sealed partial class MainForm : Form
     private readonly Label _hintLabel = new();
     private readonly Label _statusLabel = new();
     private readonly Label _formatLabel = new();
+    private readonly Label _targetLabel = new();
+
+    // Format ids behind the format combo; the list depends on the target platform.
+    private string[] _formatIds = ["dxt5", "dxt1", "type_rgba", "type_r"];
     private readonly Label _pageTitle = new();
     private readonly Label _pageHint = new();
     private GlassCard? _filesCard;
@@ -293,18 +298,35 @@ internal sealed partial class MainForm : Form
         _threadsSelect.Margin = new Padding(0, 2, 24, 0);
         _threadsSelect.SetItems(ThreadChoices.Select(n => n == 0 ? $"Auto ({Environment.ProcessorCount})" : $"{n} threads"));
 
+        _threadsSelect.Width = 118;
+
+        _targetLabel.Text = "Target";
+        _targetLabel.ForeColor = Theme.TextMuted;
+        _targetLabel.AutoSize = true;
+        _targetLabel.Margin = new Padding(0, 9, 8, 0);
+        _targetLabel.BackColor = Color.Transparent;
+
+        _targetSelect.Width = 202;
+        _targetSelect.Height = 30;
+        _targetSelect.Margin = new Padding(0, 2, 24, 0);
+        _targetSelect.SetItems(["Aerofly FS 4", "Aerofly FS Global"]);
+        _targetSelect.SelectedIndexChanged += (_, _) => ApplyTargetFormats();
+
         _formatLabel.Text = "Format";
         _formatLabel.ForeColor = Theme.TextMuted;
         _formatLabel.AutoSize = true;
         _formatLabel.Margin = new Padding(0, 9, 8, 0);
         _formatLabel.BackColor = Color.Transparent;
 
-        _formatSelect.Width = 350;
+        _formatSelect.Width = 232;
         _formatSelect.Height = 30;
         _formatSelect.Margin = new Padding(0, 2, 0, 0);
+        _formatSelect.SelectedIndexChanged += (_, _) => UpdateQualityVisibility();
 
         row1.Controls.Add(threadsLabel);
         row1.Controls.Add(_threadsSelect);
+        row1.Controls.Add(_targetLabel);
+        row1.Controls.Add(_targetSelect);
         row1.Controls.Add(_formatLabel);
         row1.Controls.Add(_formatSelect);
 
@@ -358,6 +380,7 @@ internal sealed partial class MainForm : Form
             Margin = new Padding(0, 12, 8, 0),
             BackColor = Color.Transparent,
         };
+        _outDirButton.Width = 236;
         _outDirButton.Height = 30;
         _outDirButton.Margin = new Padding(0, 3, 6, 0);
         _outDirButton.Font = Theme.FontSmall;
@@ -378,7 +401,7 @@ internal sealed partial class MainForm : Form
             Margin = new Padding(10, 12, 8, 0),
             BackColor = Color.Transparent,
         };
-        _sizeSelect.Width = 190;
+        _sizeSelect.Width = 176;
         _sizeSelect.Height = 30;
         _sizeSelect.Margin = new Padding(0, 3, 0, 0);
         _sizeSelect.SetItems([
@@ -397,7 +420,7 @@ internal sealed partial class MainForm : Form
             BackColor = Color.Transparent,
             Visible = false,
         };
-        _qualitySelect.Width = 132;
+        _qualitySelect.Width = 124;
         _qualitySelect.Height = 30;
         _qualitySelect.Margin = new Padding(0, 3, 0, 0);
         _qualitySelect.SetItems(["Fast", "Standard", "High"]);
@@ -681,61 +704,12 @@ internal sealed partial class MainForm : Form
         _compressCheck.Enabled = _compressRelevant;
         _compressCheck.Visible = _compressRelevant;
 
-        if (mode is ConversionMode.PngToTtx or ConversionMode.TtxToTtx)
-        {
-            _formatSelect.SetItems([
-                "FS4 PC \u2014 DXT1/5 (auto)",
-                "FS4 PC \u2014 DXT1 (opaque)",
-                "FS4 PC \u2014 DXT5 (alpha)",
-                "Lossless RGBA",
-                "Grayscale R8",
-                "FSG Mobile \u2014 ETC2 RGB",
-                "FSG Mobile \u2014 ETC2 RGBA",
-                "FSG Mobile \u2014 ASTC 6x6 RGB",
-                "FSG Mobile \u2014 ASTC 5x5 RGBA",
-            ]);
-            _formatSelect.Enabled = true;
-            _formatLabel.Text = "Format";
-            _formatLabel.Visible = true;
-            _formatSelect.Visible = true;
-        }
-        else if (mode == ConversionMode.PngToTtc)
-        {
-            _formatSelect.SetItems([
-                "FS4 PC \u2014 DXT1",
-                "FS4 PC \u2014 DXT5",
-                "FSG Mobile \u2014 ETC2",
-                "R8 mask",
-            ]);
-            _formatSelect.Enabled = true;
-            _formatLabel.Text = "Format";
-            _formatLabel.Visible = true;
-            _formatSelect.Visible = true;
-        }
-        else if (mode == ConversionMode.ModelToTmb)
-        {
-            _formatSelect.SetItems([
-                "DXT1/5 (auto)",
-                "DXT1 (opaque)",
-                "DXT5 (alpha)",
-                "Lossless RGBA",
-                "Grayscale R8",
-                "ETC2 RGB",
-                "ETC2 RGBA",
-                "ASTC 6x6 RGB",
-                "ASTC 5x5 RGBA",
-            ]);
-            _formatSelect.Enabled = true;
-            _formatLabel.Text = "Texture";
-            _formatLabel.Visible = true;
-            _formatSelect.Visible = true;
-        }
-        else
-        {
-            _formatSelect.Enabled = false;
-            _formatLabel.Visible = false;
-            _formatSelect.Visible = false;
-        }
+        bool formatRelevant = mode is ConversionMode.PngToTtx or ConversionMode.TtxToTtx or
+            ConversionMode.PngToTtc or ConversionMode.ModelToTmb;
+        _targetLabel.Visible = formatRelevant;
+        _targetSelect.Visible = formatRelevant;
+        _targetSelect.Enabled = formatRelevant;
+        ApplyTargetFormats();
 
         bool sizeRelevant = mode is ConversionMode.TtxToPng or ConversionMode.PngToTtx or
             ConversionMode.TtxToTtx or ConversionMode.TtcToPng or ConversionMode.PngToTtc or
@@ -743,10 +717,7 @@ internal sealed partial class MainForm : Form
         _sizeSelect.Visible = sizeRelevant;
         if (_sizeLabel is not null) _sizeLabel.Visible = sizeRelevant;
 
-        bool astcSelected = (mode is ConversionMode.PngToTtx or ConversionMode.TtxToTtx) &&
-            _formatSelect.SelectedIndex >= 7;
-        if (_qualityLabel is not null) _qualityLabel.Visible = astcSelected;
-        _qualitySelect.Visible = astcSelected;
+        UpdateQualityVisibility();
 
         UpdateHint();
         UpdateFilesSubtitle();
@@ -772,27 +743,87 @@ internal sealed partial class MainForm : Form
         _filesCard.Invalidate();
     }
 
-    private string SelectedTtxFormat => _formatSelect.SelectedIndex switch
-    {
-        0 => "dxt_auto",
-        1 => "dxt1",
-        2 => "dxt5",
-        3 => "type_rgba",
-        4 => "type_r",
-        5 => "type_rgb_etc2",
-        6 => "type_rgba_etc2",
-        7 => "type_rgb_astc_6x6",
-        8 => "type_rgba_astc_5x5",
-        _ => "dxt_auto",
-    };
+    private bool TargetIsMobile => _targetSelect.SelectedIndex == 1;
 
-    private string SelectedTtcFormat => _formatSelect.SelectedIndex switch
+    /// <summary>
+    /// Fills the format combo with the formats the selected platform actually ships, so the
+    /// list can no longer offer an "auto" entry that guesses. Switching the target keeps the
+    /// same format id selected when both platforms have it.
+    /// </summary>
+    private void ApplyTargetFormats()
     {
-        1 => "dxt5",
-        2 => "etc2",
-        3 => "r8",
-        _ => "dxt1",
-    };
+        ConversionMode mode = CurrentMode;
+        bool relevant = mode is ConversionMode.PngToTtx or ConversionMode.TtxToTtx or
+            ConversionMode.PngToTtc or ConversionMode.ModelToTmb;
+        if (!relevant)
+        {
+            _formatSelect.Enabled = false;
+            _formatLabel.Visible = false;
+            _formatSelect.Visible = false;
+            return;
+        }
+
+        string? previous = _formatSelect.SelectedIndex >= 0 && _formatSelect.SelectedIndex < _formatIds.Length
+            ? _formatIds[_formatSelect.SelectedIndex]
+            : null;
+
+        string[] ids;
+        string[] labels;
+        bool mobile = TargetIsMobile;
+        if (mode == ConversionMode.PngToTtc)
+        {
+            if (mobile)
+            {
+                ids = ["etc2", "r8"];
+                labels = ["ETC2", "R8 mask"];
+            }
+            else
+            {
+                ids = ["dxt1", "dxt5"];
+                labels = ["DXT1", "DXT5"];
+            }
+        }
+        else if (mobile)
+        {
+            ids = ["astc6x6", "astc5x5", "etc2", "type_rgba_etc2", "type_rgba"];
+            labels = ["ASTC 6x6 RGB", "ASTC 5x5 RGBA", "ETC2 RGB", "ETC2 RGBA", "Lossless RGBA"];
+        }
+        else
+        {
+            ids = ["dxt5", "dxt1", "type_rgba", "type_r"];
+            labels = ["DXT5 (alpha)", "DXT1 (opaque)", "Lossless RGBA", "Grayscale R8"];
+        }
+
+        _formatIds = ids;
+        _formatSelect.SetItems(labels);
+        int index = previous is null ? -1 : Array.IndexOf(ids, previous);
+        _formatSelect.SelectedIndex = index >= 0 ? index : 0;
+        _formatSelect.Enabled = true;
+        _formatLabel.Text = mode == ConversionMode.ModelToTmb ? "Texture" : "Format";
+        _formatLabel.Visible = true;
+        _formatSelect.Visible = true;
+        UpdateQualityVisibility();
+    }
+
+    /// <summary>ASTC quality only matters when an ASTC format is selected.</summary>
+    private void UpdateQualityVisibility()
+    {
+        ConversionMode mode = CurrentMode;
+        bool astcSelected = (mode is ConversionMode.PngToTtx or ConversionMode.TtxToTtx or ConversionMode.ModelToTmb) &&
+            _formatSelect.SelectedIndex >= 0 && _formatSelect.SelectedIndex < _formatIds.Length &&
+            _formatIds[_formatSelect.SelectedIndex].StartsWith("astc", StringComparison.Ordinal);
+        if (_qualityLabel is not null) _qualityLabel.Visible = astcSelected;
+        _qualitySelect.Visible = astcSelected;
+    }
+
+    private string SelectedFormat =>
+        _formatSelect.SelectedIndex >= 0 && _formatSelect.SelectedIndex < _formatIds.Length
+            ? _formatIds[_formatSelect.SelectedIndex]
+            : "dxt5";
+
+    private string SelectedTtxFormat => SelectedFormat;
+
+    private string SelectedTtcFormat => SelectedFormat;
 
     private int? SelectedTextureSize => _sizeSelect.SelectedIndex switch
     {

@@ -20,6 +20,7 @@ internal sealed class UiSettings
     public bool Maximized { get; set; }
 
     public string? OutputDirectory { get; set; }
+    public int TargetIndex { get; set; }
     public int FormatIndex { get; set; }
     public int ThreadsIndex { get; set; }
     public int SizeIndex { get; set; }
