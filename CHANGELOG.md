@@ -1,3 +1,24 @@
+### GUI polish
+
+* New queue rows: a status glyph per file (queued, running, done, failed, skipped), the file size on
+  the right, an error tooltip on failed rows and a right-click menu with "Open containing folder",
+  "Copy path" and "Remove from list".
+* The log now has timestamps, level colours (info / warning / failure), wrapping, an "Errors only"
+  filter and double-click-to-copy.
+* The status line shows `n / N · elapsed · ~ETA left` while converting and `2 / 3 converted · 1 skipped`
+  afterwards; the window title carries the percentage and the taskbar shows progress.
+* Failures are summarised at the end of the log with one line per failed file and its reason.
+* Drag and drop works anywhere in the window, with a dashed overlay while a drop is pending, and a
+  toast reports how many files were added or skipped.
+* Keyboard shortcuts: Ctrl+O add files, Ctrl+Enter convert, Ctrl+Shift+O open output folder,
+  Ctrl+L clear log, F1 about, Esc cancel.
+* Window position, size, output folder and the option selections persist in
+  `%LOCALAPPDATA%\HorizonConverter\ui.json` (falling back to `%APPDATA%` and then `%TEMP%` when the
+  preferred folder is blocked). The brand in the sidebar opens an About dialog with the version,
+  runtime and a "Open settings folder" link.
+* Options irrelevant to the current mode are hidden instead of greyed out, labels share one
+  right-aligned column, and the empty queue collapses to a single hint row so the log gets the room.
+
 ### Fixed after third review
 
 * Collision hulls now write a triangle list that follows the patch indices (`vertex -> hull id`

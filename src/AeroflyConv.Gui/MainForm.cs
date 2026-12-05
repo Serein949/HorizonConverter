@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -9,7 +10,7 @@ using AeroflyConv.Gui.Ui;
 
 namespace AeroflyConv.Gui;
 
-internal sealed class MainForm : Form
+internal sealed partial class MainForm : Form
 {
     private static readonly int[] ThreadChoices = [0, 1, 2, 4, 8, 16, 32];
 
@@ -98,6 +99,7 @@ internal sealed class MainForm : Form
         BuildLayout();
         BuildNav();
         UpdateModeUi();
+        InitializeShell();
         Shown += (_, _) => WarnAboutInjectedOsd();
     }
 
@@ -129,7 +131,7 @@ internal sealed class MainForm : Form
         AppendLog($"Warning: {module} is injected into this process.", error: true);
         AppendLog("This Nahimic / Alienware Sound Center OSD module has a known crash bug (0xC0000005) that can take " +
                   "the app down after a while. Run \"stop-NahimicOSD.cmd\" from the program folder and try again.", error: true);
-        _statusLabel.Text = "Nahimic OSD injected (known crash source)";
+        ShowEnvironmentBanner("Nahimic OSD is injected into this process and can crash it after a while \u2014 see the log");
 
         bool batchMode = Environment.GetCommandLineArgs().Contains("--screenshot");
         if (!batchMode)
@@ -220,7 +222,9 @@ internal sealed class MainForm : Form
             BackColor = Color.Transparent,
         };
         bottomBar.Controls.Add(footer);
-        bottomBar.Controls.Add(new BrandHeader { Dock = DockStyle.Top, Height = 90 });
+        var brand = new BrandHeader { Dock = DockStyle.Top, Height = 90, Cursor = Cursors.Hand };
+        brand.Click += (_, _) => ShowAbout();
+        bottomBar.Controls.Add(brand);
         sidebar.Controls.Add(bottomBar);
 
         return sidebar;
@@ -313,12 +317,12 @@ internal sealed class MainForm : Form
             BackColor = Theme.CardTop,
             Padding = new Padding(0, 10, 0, 0),
         };
-        ConfigureCheck(_flipCheck, "Flip vertically (Aerofly stores textures bottom-up)");
+        ConfigureCheck(_flipCheck, "Flip V (Aerofly is bottom-up)");
         ConfigureCheck(_mipmapsCheck, "TTC mipmaps");
-        ConfigureCheck(_compressCheck, "Compress TTX (LZHAM)");
-        ConfigureCheck(_yUpCheck, "Y-up (Blender / glTF)");
-        ConfigureCheck(_spCheck, "Substance-friendly (flat textures)");
-        ConfigureCheck(_windingCheck, "Clockwise winding (X-Plane OBJ8)");
+        ConfigureCheck(_compressCheck, "Compress (LZHAM)");
+        ConfigureCheck(_yUpCheck, "Y-up output");
+        ConfigureCheck(_spCheck, "Substance-friendly");
+        ConfigureCheck(_windingCheck, "Clockwise winding");
         _yUpCheck.Margin = new Padding(0, 0, 26, 0);
         _yUpCheck.Visible = false;
         _spCheck.Margin = new Padding(0, 0, 8, 0);
@@ -414,9 +418,22 @@ internal sealed class MainForm : Form
         optionsHost.Controls.Add(row1);
         options.Controls.Add(optionsHost);
         content.Controls.Add(options, 0, 1);
+
+        // One fixed label column keeps every option row aligned no matter which rows are visible.
+        foreach (Control control in optionsHost.Controls.Cast<Control>().SelectMany(row => row.Controls.Cast<Control>()))
+        {
+            if (control is Label { AutoSize: true } label && label.ForeColor == Theme.TextMuted)
+            {
+                label.AutoSize = false;
+                label.Width = 72;
+                label.TextAlign = ContentAlignment.MiddleRight;
+                label.Margin = new Padding(0, label.Margin.Top, 10, label.Margin.Bottom);
+            }
+        }
         // ---- files card
         var filesCard = new GlassCard { Dock = DockStyle.Fill, Title = "Files", Margin = new Padding(0, 0, 0, 12) };
         _filesCard = filesCard;
+        _filesRow = content.RowStyles[2];
         var listHost = new Panel
         {
             Dock = DockStyle.Fill,
@@ -432,6 +449,18 @@ internal sealed class MainForm : Form
             if (e.KeyCode == Keys.Delete) RemoveSelectedFiles();
         };
         _fileList.SelectedIndexChanged += (_, _) => UpdateFilesSubtitle();
+        _fileList.DragLeave += (_, _) => ShowDropHint(false);
+        var rowMenu = new ContextMenuStrip();
+        rowMenu.Items.Add("Open containing folder", null, (_, _) => OpenContainingFolderOfSelection());
+        rowMenu.Items.Add("Copy path", null, (_, _) =>
+        {
+            if (_fileList.SelectedItem is not string selected) return;
+            try { Clipboard.SetText(selected); ShowToast("Path copied"); }
+            catch (ExternalException) { ShowToast("Could not copy to the clipboard"); }
+        });
+        rowMenu.Items.Add(new ToolStripSeparator());
+        rowMenu.Items.Add("Remove from list", null, (_, _) => RemoveSelectedFiles());
+        _fileList.ContextMenuStrip = rowMenu;
 
         _hintLabel.Dock = DockStyle.Fill;
         _hintLabel.TextAlign = ContentAlignment.MiddleCenter;
@@ -457,11 +486,24 @@ internal sealed class MainForm : Form
             Padding = new Padding(0, 2, 0, 0),
         };
         _browseButton.Margin = new Padding(0, 0, 8, 0);
+        _browseButton.Width = 128;
         _clearButton.Margin = new Padding(0, 0, 8, 0);
+        _clearButton.Width = 74;
         _convertButton.Margin = new Padding(0, 0, 8, 0);
+        _convertButton.Width = 170;
+        _convertButton.Height = 38;
         _openFolderButton.Margin = new Padding(0);
         _browseButton.Click += (_, _) => BrowseFiles();
-        _clearButton.Click += (_, _) => { _fileList.Items.Clear(); UpdateHint(); UpdateFilesSubtitle(); };
+        _clearButton.Click += (_, _) =>
+        {
+            _fileList.Items.Clear();
+            _fileStatus.Clear();
+            _fileErrors.Clear();
+            _fileSizes.Clear();
+            UpdateHint();
+            UpdateFilesSubtitle();
+            _statusLabel.Text = "Ready";
+        };
         _convertButton.Click += async (_, _) => await ConvertAsync();
         _openFolderButton.Click += (_, _) => OpenOutputFolder();
         _openFolderButton.Enabled = false;
@@ -474,17 +516,32 @@ internal sealed class MainForm : Form
         // ---- progress
         var progressRow = new Panel { Dock = DockStyle.Fill, Height = 32, BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, 8) };
         _progress.Location = new Point(2, 10);
-        _progress.Width = 520;
+        _progress.Width = 470;
         _progress.Height = 10;
         _progress.Maximum = 1;
+        _progress.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         _statusLabel.Text = "Ready";
         _statusLabel.ForeColor = Theme.TextMuted;
         _statusLabel.Font = Theme.FontSmall;
         _statusLabel.AutoSize = true;
-        _statusLabel.Location = new Point(540, 6);
+        _statusLabel.Location = new Point(490, 6);
+        _statusLabel.MaximumSize = new Size(430, 0);
         _statusLabel.BackColor = Color.Transparent;
+        _errorsOnlyCheck = new CheckBox
+        {
+            Text = "Errors only",
+            AutoSize = true,
+            ForeColor = Theme.TextMuted,
+            Font = Theme.FontSmall,
+            BackColor = Color.Transparent,
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            Location = new Point(progressRow.Width - 96, 5),
+            Cursor = Cursors.Hand,
+        };
+        progressRow.Resize += (_, _) => _errorsOnlyCheck.Left = Math.Max(520, progressRow.Width - 100);
         progressRow.Controls.Add(_progress);
         progressRow.Controls.Add(_statusLabel);
+        progressRow.Controls.Add(_errorsOnlyCheck);
         content.Controls.Add(progressRow, 0, 4);
 
         // ---- log card
@@ -501,14 +558,16 @@ internal sealed class MainForm : Form
         _log.BorderStyle = BorderStyle.None;
         _log.ReadOnly = true;
         _log.Font = Theme.FontMono;
-        _log.WordWrap = false;
+        _log.WordWrap = true;
         _log.DetectUrls = false;
-        _log.ScrollBars = RichTextBoxScrollBars.Vertical;
+        _log.ScrollBars = RichTextBoxScrollBars.ForcedVertical;
+        _log.MouseDoubleClick += (_, _) => CopyCurrentLogLine();
         logHost.Controls.Add(_log);
         logCard.Controls.Add(logHost);
         content.Controls.Add(logCard, 0, 5);
 
         DragEnter += OnDragEnter;
+        DragLeave += OnDragLeave;
         DragDrop += OnDragDrop;
         return content;
     }
@@ -592,7 +651,7 @@ internal sealed class MainForm : Form
         _clearButton.Visible = true;
         _openFolderButton.Visible = true;
         _convertButton.Text = "Convert";
-        _convertButton.Width = 130;
+        _convertButton.Width = 170;
 
         _flipRelevant = mode is ConversionMode.TtxToPng or ConversionMode.PngToTtx or
             ConversionMode.TtcToPng or ConversionMode.PngToTtc or ConversionMode.TtxToTtx or
@@ -612,6 +671,7 @@ internal sealed class MainForm : Form
         _windingRelevant = mode == ConversionMode.ModelToTmb;
         _windingCheck.Visible = _windingRelevant;
         _flipCheck.Enabled = _flipRelevant;
+        _flipCheck.Visible = _flipRelevant;
         _flipCheck.Checked = _flipRelevant && mode != ConversionMode.TmbToObj;
         _flipCheck.Text = mode is ConversionMode.TmbToObj or ConversionMode.ModelToTmb
             ? "Flip UV vertically (Aerofly stores V bottom-up)"
@@ -677,7 +737,9 @@ internal sealed class MainForm : Form
             _formatSelect.Visible = false;
         }
 
-        bool sizeRelevant = mode != ConversionMode.ModelToTmb;
+        bool sizeRelevant = mode is ConversionMode.TtxToPng or ConversionMode.PngToTtx or
+            ConversionMode.TtxToTtx or ConversionMode.TtcToPng or ConversionMode.PngToTtc or
+            ConversionMode.TmbToObj;
         _sizeSelect.Visible = sizeRelevant;
         if (_sizeLabel is not null) _sizeLabel.Visible = sizeRelevant;
 
@@ -690,7 +752,17 @@ internal sealed class MainForm : Form
         UpdateFilesSubtitle();
     }
 
-    private void UpdateHint() => _hintLabel.Visible = _fileList.Items.Count == 0;
+    private void UpdateHint()
+    {
+        bool empty = _fileList.Items.Count == 0;
+        _hintLabel.Visible = empty;
+        if (_filesRow is not null)
+        {
+            // An empty queue only needs the drop hint, so the card shrinks and the log gets the room back.
+            _filesRow.SizeType = empty ? SizeType.Absolute : SizeType.Percent;
+            _filesRow.Height = empty ? 110f : 42f;
+        }
+    }
 
     private void UpdateFilesSubtitle()
     {
@@ -763,21 +835,53 @@ internal sealed class MainForm : Form
     private void AddFiles(IEnumerable<string> paths)
     {
         var existing = new HashSet<string>(_fileList.Items.Cast<string>(), StringComparer.OrdinalIgnoreCase);
+        int added = 0;
+        int skipped = 0;
         foreach (string path in paths)
         {
             if (Directory.Exists(path))
             {
                 foreach (string file in Converter.Expand([path], CurrentMode))
-                    if (existing.Add(file)) _fileList.Items.Add(file);
+                {
+                    if (!existing.Add(file)) continue;
+                    QueueFile(file);
+                    added++;
+                }
             }
             else if (File.Exists(path) && existing.Add(path))
             {
-                _fileList.Items.Add(path);
+                QueueFile(path);
+                added++;
+            }
+            else if (!File.Exists(path))
+            {
+                skipped++;
             }
         }
         UpdateHint();
         UpdateFilesSubtitle();
-        _statusLabel.Text = $"{_fileList.Items.Count} file(s) queued";
+        if (added == 0 && skipped == 0) return;
+        string message = added > 0 ? $"{added} added  \u00b7  {_fileList.Items.Count} queued" : "nothing to add";
+        if (skipped > 0) message += $"  \u00b7  {skipped} skipped";
+        ShowToast(message);
+    }
+
+    private void QueueFile(string path)
+    {
+        _fileList.Items.Add(path);
+        _fileStatus[path] = StatusQueued;
+        try
+        {
+            _fileSizes[path] = new FileInfo(path).Length;
+        }
+        catch (IOException)
+        {
+            _fileSizes[path] = 0;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _fileSizes[path] = 0;
+        }
     }
 
     private void RemoveSelectedFiles()
@@ -790,13 +894,16 @@ internal sealed class MainForm : Form
 
     private void OnDragEnter(object? sender, DragEventArgs e)
     {
-        e.Effect = !_busy && e.Data?.GetDataPresent(DataFormats.FileDrop) == true
-            ? DragDropEffects.Copy
-            : DragDropEffects.None;
+        bool ok = !_busy && e.Data?.GetDataPresent(DataFormats.FileDrop) == true;
+        e.Effect = ok ? DragDropEffects.Copy : DragDropEffects.None;
+        ShowDropHint(ok);
     }
+
+    private void OnDragLeave(object? sender, EventArgs e) => ShowDropHint(false);
 
     private void OnDragDrop(object? sender, DragEventArgs e)
     {
+        ShowDropHint(false);
         if (_busy) return;
         if (e.Data?.GetData(DataFormats.FileDrop) is string[] files)
             AddFiles(files);
@@ -845,13 +952,16 @@ internal sealed class MainForm : Form
         var files = _fileList.Items.Cast<string>().ToList();
         _busy = true;
         SetBusy(true);
+        ResetFileStatuses();
         _progress.Maximum = files.Count;
         _progress.Value = 0;
+        BeginConvertProgress(files.Count);
         _cts = new CancellationTokenSource();
         _log.Clear();
         AppendLog($"Mode: {_pageTitle.Text}    files: {files.Count}    threads: {options.MaxParallelism}");
         var sw = Stopwatch.StartNew();
         int failures = 0;
+        int skipped = 0;
         int done = 0;
 
         var progress = new Progress<ConversionOutcome>(outcome =>
@@ -861,8 +971,11 @@ internal sealed class MainForm : Form
             string name = Path.GetFileName(outcome.Input);
             if (outcome.Ok)
             {
+                bool skippedRow = outcome.Summary.StartsWith("skipped", StringComparison.OrdinalIgnoreCase);
+                if (skippedRow) skipped++;
+                SetFileStatus(outcome.Input, skippedRow ? StatusSkipped : StatusOk);
                 AppendLog($"[{done}/{files.Count}] {name} \u2192 {Path.GetFileName(outcome.Output)}  " +
-                          $"{outcome.Summary}  ({outcome.Milliseconds:0} ms)");
+                          $"{outcome.Summary}  ({outcome.Milliseconds:0} ms)", warn: skippedRow);
                 if (outcome.Output is not null)
                 {
                     _lastOutputFolder = Path.GetDirectoryName(outcome.Output) ?? _lastOutputFolder;
@@ -872,9 +985,10 @@ internal sealed class MainForm : Form
             else
             {
                 failures++;
+                SetFileStatus(outcome.Input, StatusFailed, outcome.Error);
                 AppendLog($"[{done}/{files.Count}] {name}  ERROR: {outcome.Error}", error: true);
             }
-            _statusLabel.Text = $"{done}/{files.Count}  \u00b7  {failures} failed";
+            UpdateConvertProgress(done, failures);
         });
 
         try
@@ -888,7 +1002,7 @@ internal sealed class MainForm : Form
                         message.Contains("existing texture format", StringComparison.Ordinal) ||
                         message.StartsWith("note:", StringComparison.Ordinal))
                     {
-                        AppendLog("    " + message, error: message.Contains("WARNING", StringComparison.Ordinal));
+                        AppendLog("    " + message, warn: message.Contains("WARNING", StringComparison.Ordinal));
                     }
                 },
                 _cts.Token));
@@ -903,8 +1017,14 @@ internal sealed class MainForm : Form
             _busy = false;
             SetBusy(false);
             double seconds = Math.Max(sw.Elapsed.TotalSeconds, 0.0001);
-            string summary = $"{files.Count - failures}/{files.Count} done in {seconds:0.00} s";
-            AppendLog(summary + (failures > 0 ? $"  ({failures} failed)" : ""), error: failures > 0);
+            string summary = failures > 0
+                ? $"{files.Count - failures}/{files.Count} done  \u00b7  {failures} failed  \u00b7  {seconds:0.00} s"
+                : skipped > 0
+                    ? $"{files.Count - skipped}/{files.Count} converted  \u00b7  {skipped} skipped  \u00b7  {seconds:0.00} s"
+                    : $"{files.Count}/{files.Count} done  \u00b7  {seconds:0.00} s";
+            AppendLog(summary, error: failures > 0, warn: failures == 0 && skipped > 0);
+            EndConvertProgress(failures);
+            CancelToast();
             _statusLabel.Text = summary;
         }
     }
@@ -921,22 +1041,18 @@ internal sealed class MainForm : Form
         _mipmapsCheck.Enabled = !busy && _mipmapsRelevant;
         _compressCheck.Enabled = !busy && _compressRelevant;
         _windingCheck.Enabled = !busy && _windingRelevant;
+        if (busy) ShowDropHint(false);
         Cursor = busy ? Cursors.WaitCursor : Cursors.Default;
     }
 
-    private void AppendLog(string message, bool error = false)
+    private void AppendLog(string message, bool error = false, bool warn = false)
     {
-        if (InvokeRequired)
-        {
-            BeginInvoke(() => AppendLog(message, error));
-            return;
-        }
-        _log.SelectionStart = _log.TextLength;
-        _log.SelectionLength = 0;
-        _log.SelectionColor = error ? Theme.Danger : Color.FromArgb(176, 214, 190);
-        _log.AppendText(message + Environment.NewLine);
-        _log.SelectionStart = _log.TextLength;
-        _log.ScrollToCaret();
+        Color colour = error
+            ? Theme.Danger
+            : warn
+                ? Color.FromArgb(255, 196, 107)
+                : Color.FromArgb(176, 214, 190);
+        AppendLogLine(message, colour);
     }
 
     private void OpenOutputFolder()
@@ -947,6 +1063,7 @@ internal sealed class MainForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        PersistSettings();
         _cts?.Cancel();
         base.OnFormClosed(e);
     }

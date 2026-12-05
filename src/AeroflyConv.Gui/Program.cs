@@ -48,15 +48,40 @@ internal static class Program
             };
 
             // `AeroflyConv.exe --screenshot out.png` captures the live window and exits (docs / UI tests).
+            // `--selftest-settings` writes ui.json once and exits; used by the UI smoke test.
+            if (args.Length >= 1 && args[0] == "--selftest-settings")
+            {
+                using var probe = new MainForm();
+                probe.SaveSettingsForTest();
+                Console.WriteLine("settings: " + Ui.UiSettings.FilePath);
+                return;
+            }
+
+            // `--selftest-about` builds and tears down the About dialog once; used by the UI smoke test.
+            if (args.Length >= 1 && args[0] == "--selftest-about")
+            {
+                using var about = new Ui.AboutForm();
+                about.Show();
+                Application.DoEvents();
+                about.Close();
+                Console.WriteLine("about: ok");
+                return;
+            }
+
             if (args.Length >= 2 && args[0] == "--screenshot")
             {
                 string path = Path.GetFullPath(args[1]);
+                bool runConvert = false;
                 _trace = Environment.GetEnvironmentVariable("AEROFLYCONV_UI_TRACE") == "1";
                 using var form = new MainForm();
-                for (int i = 2; i + 1 < args.Length; i++)
+                for (int i = 2; i < args.Length; i++)
                 {
                     if (args[i] == "--nav" && int.TryParse(args[i + 1], out int navIndex))
                         form.SelectNav(navIndex);
+                    else if (args[i] == "--queue" && i + 1 < args.Length)
+                        form.QueueForScreenshot(args[i + 1]);
+                    else if (args[i] == "--run")
+                        runConvert = true;
                 }
                 var timer = new System.Windows.Forms.Timer { Interval = 1000 };
                 timer.Tick += (_, _) =>
@@ -79,6 +104,11 @@ internal static class Program
                 form.Shown += (_, _) =>
                 {
                     Trace("shown");
+                    if (runConvert)
+                    {
+                        form.StartConvertForScreenshot();
+                        timer.Interval = 6000;
+                    }
                     timer.Start();
                 };
                 Application.Run(form);

@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Windows.Forms;
@@ -276,7 +276,10 @@ internal sealed class GlassCombo : ComboBox
 /// <summary>Dark owner-drawn list box for the queued files.</summary>
 internal sealed class GlassListBox : ListBox
 {
-    public GlassListBox()
+        /// <summary>Optional per-row decoration: status glyph, its colour, right-aligned detail and an error tooltip.</summary>
+    public Func<string, (string Glyph, Color Color, string? Detail, string? Error)>? RowInfo { get; set; }
+
+public GlassListBox()
     {
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
         DrawMode = DrawMode.OwnerDrawFixed;
@@ -301,10 +304,28 @@ internal sealed class GlassListBox : ListBox
             using var bar = new SolidBrush(Theme.Accent);
             e.Graphics.FillRectangle(bar, e.Bounds.X, e.Bounds.Y + 4, 3, e.Bounds.Height - 8);
         }
+        string item = Items[e.Index]?.ToString() ?? "";
+        (string Glyph, Color Color, string? Detail, string? Error)? info = RowInfo?.Invoke(item);
+        int left = e.Bounds.X + 10;
+        if (info is { } row)
+        {
+            using var glyphBrush = new SolidBrush(row.Color);
+            using var glyphFormat = new StringFormat { LineAlignment = StringAlignment.Center, Alignment = StringAlignment.Center };
+            e.Graphics.DrawString(row.Glyph, Font, glyphBrush, new RectangleF(left, e.Bounds.Y, 16, e.Bounds.Height), glyphFormat);
+            left += 20;
+        }
         using var text = new SolidBrush(selected ? Theme.Text : Color.FromArgb(205, 214, 226));
-        using var format = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisPath };
-        var rect = new RectangleF(e.Bounds.X + 10, e.Bounds.Y, e.Bounds.Width - 14, e.Bounds.Height);
-        e.Graphics.DrawString(Items[e.Index]?.ToString(), Font, text, rect, format);
+        using var format = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
+        int rightReserve = info?.Detail is { Length: > 0 } ? 104 : 14;
+        var rect = new RectangleF(left, e.Bounds.Y, e.Bounds.Width - (left - e.Bounds.X) - rightReserve, e.Bounds.Height);
+        e.Graphics.DrawString(System.IO.Path.GetFileName(item), Font, text, rect, format);
+        if (info?.Detail is { Length: > 0 } detail)
+        {
+            using var detailBrush = new SolidBrush(Theme.TextDim);
+            using var detailFormat = new StringFormat { LineAlignment = StringAlignment.Center, Alignment = StringAlignment.Far };
+            e.Graphics.DrawString(detail, Font, detailBrush,
+                new RectangleF(e.Bounds.Right - 90, e.Bounds.Y, 82, e.Bounds.Height), detailFormat);
+        }
     }
 }
 
