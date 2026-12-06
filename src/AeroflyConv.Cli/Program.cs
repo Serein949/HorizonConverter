@@ -45,7 +45,17 @@ internal static class Program
             {
                 case "-m":
                 case "--mode":
-                    mode = ParseMode(RequireArg(args, ref i, arg));
+                    string modeText = RequireArg(args, ref i, arg);
+                    try
+                    {
+                        mode = ParseMode(modeText);
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        Console.Error.WriteLine(ex.Message);
+                        Console.Error.WriteLine("Run 'HorizonConverter --help' for the list of modes.");
+                        return 2;
+                    }
                     break;
                 case "-o":
                 case "--output":
@@ -322,13 +332,13 @@ internal static class Program
     {
         "auto" => ConversionMode.Auto,
         "ttx2png" or "ttx" or "decode" => ConversionMode.TtxToPng,
-        "png2ttx" or "ttxencode" or "encode" => ConversionMode.PngToTtx,
+        "png2ttx" or "image2ttx" or "ttxencode" or "encode" => ConversionMode.PngToTtx,
         "tsb2wav" or "tsb" => ConversionMode.TsbToWav,
         "wav2tsb" => ConversionMode.WavToTsb,
         "audio2wav" or "audio" or "mp3" => ConversionMode.AudioToWav,
         "tm2txt" or "toc" or "txt" => ConversionMode.TmToTxt,
         "ttc2png" or "ttc" => ConversionMode.TtcToPng,
-        "png2ttc" or "ttcencode" => ConversionMode.PngToTtc,
+        "png2ttc" or "image2ttc" or "ttcencode" => ConversionMode.PngToTtc,
         "zip2tme" => ConversionMode.ZipToTme,
         "tme2zip" => ConversionMode.TmeToZip,
         "audio2tsb" or "tsbencode" => ConversionMode.AudioToTsb,

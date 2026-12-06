@@ -21,6 +21,12 @@ public static class TtcFile
     public const int FormatDxt5 = 12;
     public const int FormatEtc2 = 21;
 
+    /// <summary>Container marker on shipped tmcompress scenery tiles (images\us\).</summary>
+    public const int ShippedTileTag = 0x1234_5672;
+
+    /// <summary>Container marker on v2 scenery tiles (world basemap, mobile downloads).</summary>
+    public const int V2ContainerTag = 0x1234_5671;
+
     public static string FormatName(int id) => id switch
     {
         FormatR8 => "r8",
@@ -88,13 +94,22 @@ public static class TtcFile
         if (HeaderSize + payload != data.Length)
             throw new AeroflyFormatException(
                 $"TTC payload length mismatch: header {payload}, file {data.Length - HeaderSize}");
-        if (formatId is not (FormatR8 or FormatDxt1 or FormatDxt5 or FormatEtc2))
+        if (formatId == ShippedTileTag)
         {
-            if (formatId is 0x1234_5671 or 0x1234_5672)
-                throw new AeroflyFormatException(
-                    "this .ttc is a shipped scenery map tile (format marker 0x1234567x). " +
-                    "That tile variant is undocumented and is not supported by the reference " +
-                    "converter either - only converter-made scenery TTCs (DXT1/DXT5/ETC2/R8) are.");
+            // The tag is a container marker, not a format id. PC scenery tiles in images\us\
+            // carry tmcompress(BC1) payloads, which InflatePayload already handles.
+            formatId = FormatDxt1;
+        }
+        else if (formatId == V2ContainerTag)
+        {
+            throw new AeroflyFormatException(
+                "this .ttc uses the v2 scenery container (marker 0x12345671, magic 0x00134273) - " +
+                "used by the world basemap and by every downloaded mobile tile. That container is " +
+                "not decoded yet; only tmcompress tiles (marker 0x12345672) and converter-made " +
+                "DXT1/DXT5/ETC2/R8 tiles are supported.");
+        }
+        else if (formatId is not (FormatR8 or FormatDxt1 or FormatDxt5 or FormatEtc2))
+        {
             throw new AeroflyFormatException($"unknown TTC format id {formatId}");
         }
 
@@ -359,17 +374,23 @@ public static class TtcFile
         }
 
         var data = new byte[HeaderSize + body.Length];
+        // The game's PC scenery tiles (images\us\) are tmcompress(BC1) and carry a container
+        // marker instead of a format id, with extra and both preview words left at zero.
+        bool shippedLayout = lzhamPayload && format == "dxt1";
+        uint tag = shippedLayout ? ShippedTileTag : (uint)FormatId(format);
+        int extraValue = shippedLayout ? 0 : extra;
+        uint previewValue = shippedLayout ? 0u : preview;
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(0, 4), Magic);
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(4, 4), Version);
-        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(8, 4), (uint)extra);
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(8, 4), (uint)extraValue);
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(12, 4), (uint)body.Length);
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(16, 4), (uint)pixels.Length);
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(20, 4), (uint)width);
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(24, 4), (uint)height);
         BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(28, 4), (uint)mips);
-        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(32, 4), (uint)FormatId(format));
-        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(36, 4), preview);
-        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(40, 4), preview);
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(32, 4), tag);
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(36, 4), previewValue);
+        BinaryPrimitives.WriteUInt32LittleEndian(data.AsSpan(40, 4), previewValue);
         body.CopyTo(data.AsSpan(HeaderSize));
         return data;
     }

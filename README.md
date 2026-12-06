@@ -71,7 +71,7 @@ HorizonConverter <file-or-folder> [-m mode] [-f format] [-o out]
                  [--flip|--no-flip] [--no-compress] [--jobs N] [--info]
 ```
 
-Common modes: `ttx2png`, `image2ttx` (alias `png2ttx`), `ttx2ttx`, `tsb2wav`, `audio2tsb`, `audio2wav`, `tm2txt`, `ttc2png`, `image2ttc`, `tmb2obj`. Run `HorizonConverter --help` for everything, including the `zip2tme` / `tme2zip` package modes.
+Common modes: `ttx2png`, `png2ttx` (alias `image2ttx`), `ttx2ttx`, `tsb2wav`, `audio2tsb`, `audio2wav`, `tm2txt`, `ttc2png`, `png2ttc` (alias `image2ttc`), `tmb2obj`. Run `HorizonConverter --help` for everything, including the `zip2tme` / `tme2zip` package modes.
 
 ```bat
 :: a whole folder of textures -> PNG, 8 threads, mirrored output tree
@@ -198,7 +198,7 @@ The repo ships self-check tools that compare against independent implementations
 - **No FLAC input** since 1.0 (the decoder library had no license). Convert to WAV/MP3/OGG first.
 - Image input is decoded by the host: GDI+ on Windows (PNG/JPG/BMP/GIF), `BitmapFactory` on Android. PSD/TIFF/WebP/TGA/HDR are **not** read.
 - ASTC encoding is single-partition, single-plane: good quality (≈42 dB at 6x6 on a diffuse livery) but not `astcenc -thorough`. The standard tier spends about 3.4 s on a 2048² texture with 12 mips, the high tier about 8 s.
-- Some shipped scenery uses texture containers (`map_*.ttc`, format id `0x1234567x`) that neither the original tool nor this one can decode.
+- Shipped scenery tiles (`map_*.ttc`) come in two containers: `0x12345672` (PC `images\us\`, tmcompress/BC1) is read and written; `0x12345671` (world basemap and every downloaded mobile tile, a v2 container with a 77-byte header) is not decoded yet.
 - `.afsenc` (encrypted livery packages) is deliberately unsupported.
 - OBJ export writes geometry, UVs and materials; it does not bake lighting or emit glTF (yet).
 

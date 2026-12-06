@@ -1,3 +1,21 @@
+### Shipped scenery tiles are readable
+
+* A `.ttc` scenery tile carries a container marker where converter-made files carry a format id.
+  `0x12345672` (PC `images\us\`, tmcompress/BC1) is now accepted and decoded - that is 10,485 tiles
+  of the 15,297 shipped on PC, and `ttc2png` on them matches the game's own header field for field.
+* Files written by this tool with the tmcompress payload now use the same layout the game ships:
+  tag `0x12345672`, `extra` 0 and both preview words 0 (DXT1 only; ETC2 keeps its real format id).
+* `0x12345671` (v2 container, magic `0x00134273`, 77-byte header - world basemap and every downloaded
+  mobile tile) is still undecoded, but now fails with a message that says exactly that instead of a
+  generic "unsupported".
+* CLI: `image2ttx` / `image2ttc` are accepted as aliases, and an unknown `-m` prints one line plus a
+  hint and exits 2 instead of throwing.
+* New test: `shipped scenery tiles are readable` checks the tag, the zeroed extra/preview words, the
+  dxt1 round trip and the v2 rejection message.
+* Docs: `README.md` no longer claims `0x1234567x` is unreadable, the mode names are correct, and
+  `docs/formats.md` no longer says ASTC encoding is unsupported (it has been for a while) or that the
+  mobile build moved to ASTC wholesale.
+
 ### Proprietary licence and a first-run agreement
 
 * The project is no longer open source. `LICENSE` is now an All Rights Reserved notice and

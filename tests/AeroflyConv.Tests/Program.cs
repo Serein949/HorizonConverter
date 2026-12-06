@@ -24,6 +24,7 @@ internal static class Program
         Run("quad hull is a triangle list", QuadHull);
         Run("missing texture fails the conversion", MissingTexture);
         Run("etc2 ttc uses the tmcompress payload", TtcEtc2Payload);
+    Run("shipped scenery tiles are readable", ShippedTileLayout);
         if (skipSlow) Console.WriteLine("skip: A350 hull (slow)");
         else Run("A350 hull matches geometry", A350Hull);
         if (skipSlow) Console.WriteLine("skip: shipped tmb round trip (slow)");
@@ -350,5 +351,45 @@ internal static class Program
         double psnr = 10 * Math.Log10(255 * 255 / Math.Max(mse, 1e-9));
         if (psnr < 30)
             throw new InvalidOperationException($"ETC2 round trip is only {psnr:F2} dB");
+    }
+    private static void ShippedTileLayout()
+    {
+        const int size = 64;
+        byte[] rgba = new byte[size * size * 4];
+        for (int i = 0; i < size * size; i++)
+        {
+            rgba[i * 4 + 0] = (byte)(i % 251);
+            rgba[i * 4 + 1] = (byte)((i / 7) % 241);
+            rgba[i * 4 + 2] = (byte)((i / 13) % 239);
+            rgba[i * 4 + 3] = 255;
+        }
+
+        TtcFile.EncodeResult encoded = TtcFile.Encode(rgba, size, size, "dxt1", flip: false);
+        int tag = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(encoded.Data.AsSpan(32, 4));
+        if (tag != TtcFile.ShippedTileTag)
+            throw new InvalidOperationException($"tag {tag:X8}, expected {TtcFile.ShippedTileTag:X8}");
+        for (int i = 8; i < 12; i++)
+            if (encoded.Data[i] != 0)
+                throw new InvalidOperationException("extra must be zero on shipped tiles");
+        for (int i = 36; i < 44; i++)
+            if (encoded.Data[i] != 0)
+                throw new InvalidOperationException("preview words must be zero on shipped tiles");
+
+        TtcFile.TtcInfo info = TtcFile.Parse(encoded.Data);
+        if (info.FormatId != TtcFile.FormatDxt1)
+            throw new InvalidOperationException($"format id {info.FormatId}, expected dxt1");
+
+        byte[] v2 = (byte[])encoded.Data.Clone();
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(v2.AsSpan(32, 4), (uint)TtcFile.V2ContainerTag);
+        try
+        {
+            TtcFile.Parse(v2);
+            throw new InvalidOperationException("v2 container was accepted");
+        }
+        catch (AeroflyFormatException ex)
+        {
+            if (!ex.Message.Contains("v2"))
+                throw new InvalidOperationException($"v2 rejection message is unclear: {ex.Message}");
+        }
     }
 }
