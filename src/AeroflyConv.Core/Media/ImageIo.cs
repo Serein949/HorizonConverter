@@ -22,7 +22,14 @@ public static class ImageIo
     /// The host registers it together with <see cref="Decoder"/>.</summary>
     public static Func<byte[], (byte[] Rgba, int Width, int Height)>? BytesDecoder;
 
-    public static (byte[] Rgba, int Width, int Height) LoadRgba(string path)
+    /// <summary>
+    /// Optional decoder that can honour a "decode no larger than this" hint, which lets a phone
+    /// decode a 4K photo straight at 2K instead of materialising the full bitmap. Hosts that
+    /// cannot sub-sample leave it null and the plain decoder is used.
+    /// </summary>
+    public static Func<string, int, (byte[] Rgba, int Width, int Height)>? DecoderWithTarget;
+
+    public static (byte[] Rgba, int Width, int Height) LoadRgba(string path, int targetSize = 0)
     {
         Func<string, (byte[] Rgba, int Width, int Height)>? decoder = Decoder;
         if (decoder is null)
@@ -30,7 +37,9 @@ public static class ImageIo
 
         try
         {
-            (byte[] rgba, int width, int height) = decoder(path);
+            (byte[] rgba, int width, int height) = targetSize >= 32 && DecoderWithTarget is { } targeted
+                ? targeted(path, targetSize)
+                : decoder(path);
             if (width <= 0 || height <= 0 || rgba.Length < width * height * 4)
                 throw new AeroflyFormatException($"decoder returned an empty image for {Path.GetFileName(path)}");
             return (rgba, width, height);

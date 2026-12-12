@@ -192,6 +192,9 @@ public static class AstcEncoder
         if (output.Length < required)
             throw new ArgumentException("Destination buffer is too small.", nameof(output));
 
+        if (AstcGpuEncoder.TryEncode(rgba, width, height, blockWidth, blockHeight, quality, output))
+            return;
+
         bool hasAlpha = false;
         for (int i = 3; i < pixelCount * 4; i += 4)
         {

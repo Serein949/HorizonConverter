@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using AeroflyConv.Core;
 using AeroflyConv.Core.Conversion;
@@ -126,6 +126,18 @@ internal static class Program
                     }
 
                     options.AstcQuality = quality;
+                    break;
+                }
+                case "--astc-backend":
+                {
+                    string text = RequireArg(args, ref i, arg);
+                    if (!AeroflyConv.Core.Codecs.AstcBackendNames.TryParse(text, out var backend))
+                    {
+                        Console.Error.WriteLine($"unknown ASTC backend: {text} (auto|cpu|gpu)");
+                        return 2;
+                    }
+
+                    options.AstcBackend = backend;
                     break;
                 }
                 case "--y-up":
@@ -394,6 +406,7 @@ internal static class Program
                   --size <n>          force the output texture size (power of two, e.g. 4096)
                   --no-fit            do not match the size/format of an existing .ttx
                   --astc-quality <q>  ASTC encoding: fast | standard (default) | high
+                  --astc-backend <b>  ASTC encoder: auto (default) | cpu | gpu
                   --y-up              tmb2obj: convert Z-up source to Y-up (Blender/glTF)
                   --no-textures       tmb2obj: geometry only, skip texture conversion
                   --no-uv-flip        tmb2obj: keep UVs as stored (for models that look mirrored)

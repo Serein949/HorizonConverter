@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Af4.Tmb;
 using AeroflyConv.Core.Aerofly;
 using AeroflyConv.Core.Media;
@@ -84,6 +84,12 @@ public sealed class ConvertOptions
     /// Speed/quality trade-off for ASTC encoding (ignored for DXT/ETC2/R8).
     /// </summary>
     public Codecs.AstcQuality AstcQuality { get; set; } = Codecs.AstcQuality.Standard;
+
+    /// <summary>
+    /// Which ASTC encoder to use: <c>auto</c> (GPU when the device is a Snapdragon/Adreno
+    /// and the kernel passes its self-check, otherwise CPU), <c>cpu</c> or <c>gpu</c>.
+    /// </summary>
+    public Codecs.AstcBackend AstcBackend { get; set; } = Codecs.AstcBackend.Auto;
 
     /// <summary>Model export: convert referenced .ttx textures to PNG next to the OBJ.</summary>
     public bool ModelTextures { get; set; } = true;
@@ -457,6 +463,9 @@ public static class Converter
         object gate = new();
         int parallelism = Math.Clamp(options.MaxParallelism, 1, 64);
 
+        // ASTC routing is a per-run decision: set once, read by the encoder on any thread.
+        Codecs.AstcGpuEncoder.Mode = options.AstcBackend;
+
         // mirror the folder layout when writing into a dedicated output directory
         options.MirrorRoot = options.OutputDirectory is null ? null : CommonRoot(files);
 
@@ -570,7 +579,7 @@ public static class Converter
     private static string PngToTtx(string input, string output, ConvertOptions options, Action<string>? log)
     {
         log?.Invoke($"Reading {Path.GetFileName(input)} ...");
-        (byte[] rgba, int w, int h) = ImageIo.LoadRgba(input);
+        (byte[] rgba, int w, int h) = ImageIo.LoadRgba(input, options.TargetTextureSize ?? 0);
 
         // A texture slot expects a fixed size and GPU format. When we overwrite an existing .ttx,
         // adopt both so the game keeps sampling the slot correctly; an explicit --size / GUI "Size"
