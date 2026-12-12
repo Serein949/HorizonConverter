@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/AeroflyConv.Cli/AeroflyConv.Cli.csproj" />
     <Project Path="src/AeroflyConv.Core/AeroflyConv.Core.csproj" />
+    <Project Path="src/AeroflyConv.Gpu/AeroflyConv.Gpu.csproj" />
     <Project Path="src/AeroflyConv.Gui/AeroflyConv.Gui.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -13,6 +13,7 @@ internal static class Program
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         if (OperatingSystem.IsWindows()) DesktopImageDecoder.Install();
+        ImageIo.PreferManagedPng = true;
 
         if (args.Length > 0 && args[0] is "-v" or "--version" or "version")
         {
@@ -233,6 +234,15 @@ internal static class Program
 
         // Aerofly stores texture rows bottom-up: texture modes flip unless --no-flip was given.
         options.FlipExplicit = flipSet;
+
+        // Desktop GPU backend: OpenGL 4.3 compute, installed once per process.
+        if (OperatingSystem.IsWindows() && options.AstcBackend != AeroflyConv.Core.Codecs.AstcBackend.Cpu)
+        {
+            var gpuEncoder = new AeroflyConv.Gpu.OpenClAstcEncoder();
+            AeroflyConv.Core.Codecs.AstcGpuEncoder.Install(gpuEncoder);
+            gpuEncoder.Probe();
+            Console.WriteLine($"astc: {AeroflyConv.Core.Codecs.AstcGpuEncoder.Status} (backend {AeroflyConv.Core.Codecs.AstcBackendNames.Describe(options.AstcBackend)})");
+        }
 
         if (info)
             return RunInfo(paths);

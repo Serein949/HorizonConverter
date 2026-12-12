@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AeroflyConv.Core\AeroflyConv.Core.csproj" />
+    <ProjectReference Include="..\AeroflyConv.Gpu\AeroflyConv.Gpu.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

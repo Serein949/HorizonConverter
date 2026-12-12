@@ -121,3 +121,34 @@ adb shell cat /sdcard/Android/data/com.horizonconverter.app/files/out/result.txt
 3. **LZHAM 成为新瓶颈**（2–4 s/张）：可作为下一轮优化目标（更快的匹配搜索或直接 store 低压缩档）。
 4. **4096² 高质量 CPU 未测**，报告里给的是线性推算值。
 5. `speed.txt` 中 `soc=` 一行有编码问题（`路` 应为 `·`），仅影响日志可读性，不影响数据。
+## Desktop (OpenCL)
+
+Same CLI, same images, 16 threads on a Ryzen 7 5800H + RTX 3060 Laptop. `--target fsg --astc-quality` as noted,
+output through LZHAM unless marked "no-compress".
+
+| Image | Quality | CPU | GPU | Speed-up |
+| --- | --- | --- | --- | --- |
+| 1024² | fast | 1 650 ms | 458 ms | 3.6× |
+| 1024² | standard | 2 051 ms | 596 ms | 3.4× |
+| 1024² | high | 4 193 ms | 449 ms | 9.3× |
+| 2048² | fast | 3 583 ms | 1 136 ms | 3.2× |
+| 2048² | standard | 4 882 ms | 1 144 ms | 4.3× |
+| 2048² | high | 10 397 ms | 1 143 ms | 9.1× |
+| 4096² | fast | 9 619 ms | 7 633 ms | 1.3× |
+| 4096² | standard | 13 663 ms | 10 154 ms | 1.3× |
+| 4096² | high | 30 491 ms | 21 927 ms | 1.4× |
+
+Pure ASTC cost (no LZHAM, standard): 1024² 1 421 → 101 ms (14×), 2048² 3 066 → 257 ms (12×),
+4096² 9 574 → 6 569 ms (1.5×).
+
+Reading the numbers:
+
+* Up to 2048² the GPU caps the encoder at roughly 100–250 ms, so the file time is dominated by
+  decoding and LZHAM compression — that is why the table shows 3–4× instead of 12×.
+* 4096² barely improves: the GPU result is not yet used for every mip level there (self-check falls
+  back to the CPU), which is the next thing to fix.
+* The desktop path needs `--astc-backend gpu` (or `auto` plus a passing probe) and uses OpenCL, so it
+  works on NVIDIA/AMD/Intel alike; the phone path stays on GLES compute.
+* On this machine GDI+ and the GPU driver cannot share a process: the CLI now decodes PNG with the
+  managed decoder (`PngReader`), which is byte-identical to GDI+ on every sample tested. The GUI still
+  runs the CPU encoder at startup for the same reason.

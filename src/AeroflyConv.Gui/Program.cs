@@ -21,6 +21,7 @@ internal static class Program
             // TMP/TEMP at a folder we know we can write before touching WinForms.
             PrepareTempDirectory();
             AeroflyConv.Desktop.DesktopImageDecoder.Install();
+            AeroflyConv.Core.Media.ImageIo.PreferManagedPng = true;
 
             try
             {

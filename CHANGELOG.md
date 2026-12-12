@@ -1,4 +1,12 @@
-﻿## 1.1 — preview packing
+## 1.1 — desktop GPU encoding
+
+* OpenCL ASTC backend (`src/AeroflyConv.Gpu`): one block per work-item, same bit packing as the CPU
+  encoder, self-checked against the managed decoder with an automatic CPU fallback.
+* CLI: `--astc-backend auto|cpu|gpu` (auto probes at startup and reports the chosen backend).
+* Managed PNG decoder (`AeroflyConv.Core.Media.PngReader`) so image input no longer needs GDI+; on
+  Windows a GPU driver and GDI+ cannot always coexist in one process.
+* Measured: 1024²/2048² ASTC 3–9× faster end to end, pure encoding 12–14×; 4096² still CPU-bound.
+## 1.1 — preview packing
 
 - `png2preview` (GUI: **Preview → TTX**) packs the render the Aircraft Converter produces into the
   `preview.ttx` (2048², 12 mips) and `preview_small.ttx` (256², 9 mips) pair the livery picker

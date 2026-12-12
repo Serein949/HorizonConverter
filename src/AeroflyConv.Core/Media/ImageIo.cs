@@ -29,11 +29,33 @@ public static class ImageIo
     /// </summary>
     public static Func<string, int, (byte[] Rgba, int Width, int Height)>? DecoderWithTarget;
 
+    /// <summary>
+    /// Decode PNG through <see cref="PngReader"/> instead of the host decoder. GDI+ and a GPU
+    /// compute backend cannot safely share a process on some Windows machines, and the managed
+    /// path is also faster for the common 8-bit images.
+    /// </summary>
+    public static bool PreferManagedPng { get; set; }
+
     public static (byte[] Rgba, int Width, int Height) LoadRgba(string path, int targetSize = 0)
     {
         Func<string, (byte[] Rgba, int Width, int Height)>? decoder = Decoder;
         if (decoder is null)
             throw new AeroflyFormatException("no image decoder registered (host did not call ImageIo.Decoder)");
+
+        if (PreferManagedPng && targetSize < 32 &&
+            path.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                byte[] bytes = File.ReadAllBytes(path);
+                if (PngReader.TryDecode(bytes, out byte[] managed, out int managedWidth, out int managedHeight))
+                    return (managed, managedWidth, managedHeight);
+            }
+            catch (IOException)
+            {
+                // fall through to the platform decoder
+            }
+        }
 
         try
         {
@@ -61,6 +83,9 @@ public static class ImageIo
         Func<byte[], (byte[] Rgba, int Width, int Height)>? decoder = BytesDecoder;
         if (decoder is null)
             throw new AeroflyFormatException("no in-memory image decoder registered (host did not call ImageIo.BytesDecoder)");
+
+        if (PreferManagedPng && PngReader.TryDecode(data, out byte[] managed, out int managedWidth, out int managedHeight))
+            return (managed, managedWidth, managedHeight);
 
         try
         {

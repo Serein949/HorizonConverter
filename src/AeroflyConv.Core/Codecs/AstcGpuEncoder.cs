@@ -55,7 +55,9 @@ public static class AstcGpuEncoder
     {
         AstcBackend.Cpu => false,
         AstcBackend.Gpu => _encoder is not null && _encoder.IsAvailable,
-        _ => _encoder is not null && _encoder.IsAvailable && GpuEnvironment.IsAdreno,
+        // Desktop builds accept any installed backend; phones stay on Adreno only.
+        _ => _encoder is not null && _encoder.IsAvailable &&
+             (GpuEnvironment.Platform != "android" || GpuEnvironment.IsAdreno),
     };
 
     /// <summary>
