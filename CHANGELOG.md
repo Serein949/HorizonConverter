@@ -1,3 +1,13 @@
+﻿## 1.1 — preview packing
+
+- `png2preview` (GUI: **Preview → TTX**) packs the render the Aircraft Converter produces into the
+  `preview.ttx` (2048², 12 mips) and `preview_small.ttx` (256², 9 mips) pair the livery picker
+  shows. The layout was reverse-engineered field by field from `aircraft\a319\preview.ttx`:
+  16-byte magic, TM header, `type_rgba_s3tc_dxt5` inner tree, DXT5 mip chain, tmcompress(LZHAM)
+  block, and the 36/40-byte integer leaves the game's reader expects.
+- New test `preview container matches the converter layout` checks the magic, header length,
+  outer/inner container types and that the LZHAM block inflates to the recorded length.
+
 ### Shipped scenery tiles are readable
 
 * A `.ttc` scenery tile carries a container marker where converter-made files carry a format id.

@@ -64,6 +64,7 @@ internal sealed partial class MainForm : Form
             new NavEntry { Text = "TTX \u2192 PNG", Mode = ConversionMode.TtxToPng },
             new NavEntry { Text = "Image \u2192 TTX", Mode = ConversionMode.PngToTtx },
             new NavEntry { Text = "TTX \u2192 TTX", Mode = ConversionMode.TtxToTtx },
+            new NavEntry { Text = "Preview \u2192 TTX", Mode = ConversionMode.PngToPreview },
         ]),
         ("3D", [
             new NavEntry { Text = "TMB \u2192 OBJ", Mode = ConversionMode.TmbToObj },
@@ -214,11 +215,11 @@ internal sealed partial class MainForm : Form
 
         // Brand + tagline live in one bottom bar so the sidebar layout never depends on how many
         // nav categories the mode list happens to contain.
-        var bottomBar = new Panel { Dock = DockStyle.Bottom, Height = 132, BackColor = Color.Transparent };
+        var bottomBar = new Panel { Dock = DockStyle.Bottom, Height = 118, BackColor = Color.Transparent };
         var footer = new Label
         {
             Dock = DockStyle.Bottom,
-            Height = 42,
+            Height = 32,
             Text = "C# / .NET 10  \u00b7  LZHAM",
             Font = Theme.FontSmall,
             ForeColor = Theme.TextDim,
@@ -227,7 +228,7 @@ internal sealed partial class MainForm : Form
             BackColor = Color.Transparent,
         };
         bottomBar.Controls.Add(footer);
-        var brand = new BrandHeader { Dock = DockStyle.Top, Height = 90, Cursor = Cursors.Hand };
+        var brand = new BrandHeader { Dock = DockStyle.Top, Height = 84, Cursor = Cursors.Hand };
         brand.Click += (_, _) => ShowAbout();
         bottomBar.Controls.Add(brand);
         sidebar.Controls.Add(bottomBar);
@@ -661,6 +662,8 @@ internal sealed partial class MainForm : Form
             ConversionMode.TmToTxt => ("Drag && drop .toc / .tsc / .wad / .tmb / .tsl files here",
                 "Inflates the TM container and writes the generic type / name / value text tree"),
             ConversionMode.TtcToPng => ("Drag && drop .ttc scenery tiles here", "DXT1 / DXT5 / ETC2 / R8 tiles to PNG"),
+            ConversionMode.PngToPreview => ("Drag && drop a rendered preview PNG here",
+                "Packs preview.ttx (2048) and preview_small.ttx (256) exactly like the Aircraft Converter"),
             ConversionMode.PngToTtc => ("Drag && drop PNG / JPG scenery tiles here", "Writes a zlib-payload TTC with mipmaps"),
             ConversionMode.ZipToTme => ("Drag && drop .zip packages here", "Remaps the folder tree for the mobile loader"),
             ConversionMode.TmeToZip => ("Drag && drop .tme packages here", "Flattens the DLC tree back into a ZIP"),

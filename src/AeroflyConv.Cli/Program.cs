@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using AeroflyConv.Core;
 using AeroflyConv.Core.Conversion;
@@ -345,6 +345,7 @@ internal static class Program
         "ttx2ttx" or "recode" or "retranscode" => ConversionMode.TtxToTtx,
         "tmb2obj" or "tmb2model" or "model" or "obj" => ConversionMode.TmbToObj,
         "obj2tmb" or "model2tmb" or "import" => ConversionMode.ModelToTmb,
+        "png2preview" or "preview" or "make2preview" => ConversionMode.PngToPreview,
         _ => throw new ArgumentException($"unknown mode: {value}"),
     };
 
@@ -372,7 +373,7 @@ internal static class Program
             Options:
               -m, --mode <name>       auto|ttx2png|png2ttx|tsb2wav|wav2tsb|audio2wav|
                                       tm2txt|ttc2png|png2ttc|zip2tme|tme2zip|
-                                      audio2tsb|ttx2ttx|tmb2obj|obj2tmb
+                                      audio2tsb|ttx2ttx|tmb2obj|obj2tmb|png2preview
               -o, --output <path>     output path (single input only)
               -d, --outdir <dir>      write outputs below this folder (mirrors input folders).
                                       Needed when the source folder is read-only, e.g. inside the

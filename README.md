@@ -1,4 +1,4 @@
-<p align="right"><b>English</b> | <a href="README.zh-CN.md">&#31616;&#20307;&#20013;&#25991;</a></p>
+﻿<p align="right"><b>English</b> | <a href="README.zh-CN.md">&#31616;&#20307;&#20013;&#25991;</a></p>
 
 # Horizon Converter
 
@@ -59,7 +59,7 @@ Both executables are single files with the .NET runtime embedded (~37 MB / ~50 M
 
 ![Horizon Converter GUI](docs/screenshot.png)
 
-Thirteen modes in the sidebar; drag & drop files or whole folders. Pick the platform once — **Aerofly FS 4** or **Aerofly FS Global** — and the format list only offers what that build ships (DXT5 / DXT1 / RGBA / R8, or ASTC / ETC2 / RGBA), so there is no guessing “auto” entry any more. Options follow the selected mode (texture size, ASTC quality, Y-up, Substance-friendly textures…). Output defaults to the source folder; when that is read-only it falls back to `Documents\HorizonConverter-out`, `%LOCALAPPDATA%`, temp, or next to the exe.
+Fourteen modes in the sidebar; drag & drop files or whole folders. Pick the platform once — **Aerofly FS 4** or **Aerofly FS Global** — and the format list only offers what that build ships (DXT5 / DXT1 / RGBA / R8, or ASTC / ETC2 / RGBA), so there is no guessing “auto” entry any more. Options follow the selected mode (texture size, ASTC quality, Y-up, Substance-friendly textures…). Output defaults to the source folder; when that is read-only it falls back to `Documents\HorizonConverter-out`, `%LOCALAPPDATA%`, temp, or next to the exe.
 
 Keyboard: `Ctrl+O` add files, `Ctrl+Enter` convert, `Del` clear, `Ctrl+Shift+O` open the output folder.
 
@@ -71,7 +71,7 @@ HorizonConverter <file-or-folder> [-m mode] [-f format] [-o out]
                  [--flip|--no-flip] [--no-compress] [--jobs N] [--info]
 ```
 
-Common modes: `ttx2png`, `png2ttx` (alias `image2ttx`), `ttx2ttx`, `tsb2wav`, `audio2tsb`, `audio2wav`, `tm2txt`, `ttc2png`, `png2ttc` (alias `image2ttc`), `tmb2obj`. Run `HorizonConverter --help` for everything, including the `zip2tme` / `tme2zip` package modes.
+Common modes: `ttx2png`, `png2ttx` (alias `image2ttx`), `ttx2ttx`, `png2preview`, `tsb2wav`, `audio2tsb`, `audio2wav`, `tm2txt`, `ttc2png`, `png2ttc` (alias `image2ttc`), `tmb2obj`. Run `HorizonConverter --help` for everything, including the `zip2tme` / `tme2zip` package modes.
 
 ```bat
 :: a whole folder of textures -> PNG, 8 threads, mirrored output tree
@@ -148,7 +148,7 @@ contain duplicates too.
 
 - Package `com.horizonconverter.app`, label **Horizon 转换器**, identical converter core.
 - The phone UI is in Chinese (the desktop build is in English); both share the same strings and formats.
-- All modes: TTX→PNG, Image→TTX, TTX→TTX, TMB→OBJ, OBJ→TMB, TSB→WAV, Audio→TSB, Audio→WAV, TTC→PNG, Image→TTC, TM→TXT, ZIP→TME, TME→ZIP.
+- All modes: TTX→PNG, Image→TTX, TTX→TTX, Preview→TTX, TMB→OBJ, OBJ→TMB, TSB→WAV, Audio→TSB, Audio→WAV, TTC→PNG, Image→TTC, TM→TXT, ZIP→TME, TME→ZIP.
 - Files come in through the system picker (SAF); results land in `Download/AeroflyConv` (changeable). Model exports are packed as a zip.
 - Fully offline, no network permission. Android 11+ blocks other apps from `Android/data/<package>`, so copy game assets in with a file manager or over USB.
 
