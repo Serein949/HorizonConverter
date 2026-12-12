@@ -1550,51 +1550,121 @@ public class MainActivity : Activity
         }
     }
 
-    /// <summary>One-shot timing of the CPU and GPU ASTC encoders (adb: --ez gpubench true).</summary>
     private static AdrenoAstcEncoder? _adreno;
     private TextView? _tvGpu;
 
+    /// <summary>Encoder matrix behind the speed report (adb: --ez gpubench true).</summary>
     private static void RunGpuBench()
     {
-        const int Size = 1024;
-        const int Block = 6;
+        var report = new System.Text.StringBuilder();
+        void Emit(string line)
+        {
+            global::Android.Util.Log.Info("HorizonBench", line);
+            report.AppendLine(line);
+        }
+
         try
         {
-            byte[] rgba = new byte[Size * Size * 4];
-            for (int y = 0; y < Size; y++)
+            Emit($"soc={AeroflyConv.Core.Codecs.GpuEnvironment.Describe()}");
+
+            foreach (int size in new[] { 1024, 2048, 4096 })
             {
-                for (int x = 0; x < Size; x++)
+                byte[] rgba = Gradient(size);
+                int blocks = ((size + 5) / 6) * ((size + 5) / 6) * 16;
+
+                foreach (var quality in new[]
+                         {
+                             AeroflyConv.Core.Codecs.AstcQuality.Fast,
+                             AeroflyConv.Core.Codecs.AstcQuality.Standard,
+                             AeroflyConv.Core.Codecs.AstcQuality.High,
+                         })
                 {
-                    int o = (y * Size + x) * 4;
-                    rgba[o] = (byte)(x * 255 / Size);
-                    rgba[o + 1] = (byte)(y * 255 / Size);
-                    rgba[o + 2] = (byte)((x ^ y) & 0xFF);
-                    rgba[o + 3] = 255;
+                    bool heavy = quality != AeroflyConv.Core.Codecs.AstcQuality.Fast;
+
+                    // CPU: skip the slowest combinations so a run stays around a minute.
+                    if (!heavy || size <= 2048)
+                    {
+                        AeroflyConv.Core.Codecs.AstcGpuEncoder.Mode = AeroflyConv.Core.Codecs.AstcBackend.Cpu;
+                        var cpu = System.Diagnostics.Stopwatch.StartNew();
+                        byte[] cpuBlocks = new byte[blocks];
+                        AeroflyConv.Core.Codecs.AstcEncoder.Encode(rgba, size, size, 6, 6, cpuBlocks, quality);
+                        cpu.Stop();
+                        Emit($"cpu {size}x{size} {quality} = {cpu.ElapsedMilliseconds} ms");
+
+                        if (size == 1024 && quality == AeroflyConv.Core.Codecs.AstcQuality.Fast)
+                        {
+                            AeroflyConv.Core.Codecs.AstcGpuEncoder.Mode = AeroflyConv.Core.Codecs.AstcBackend.Gpu;
+                            byte[] gpuBlocks = new byte[blocks];
+                            var g = System.Diagnostics.Stopwatch.StartNew();
+                            bool ok = AeroflyConv.Core.Codecs.AstcGpuEncoder.TryEncode(rgba, size, size, 6, 6, quality, gpuBlocks);
+                            g.Stop();
+                            Emit($"gpu {size}x{size} {quality} = {g.ElapsedMilliseconds} ms ok={ok} psnr={Psnr(cpuBlocks, gpuBlocks, size):F2} dB");
+                            continue;
+                        }
+                    }
+
+
+                    AeroflyConv.Core.Codecs.AstcGpuEncoder.Mode = AeroflyConv.Core.Codecs.AstcBackend.Gpu;
+                    byte[] blocksGpu = new byte[blocks];
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    bool gpuOk = AeroflyConv.Core.Codecs.AstcGpuEncoder.TryEncode(rgba, size, size, 6, 6, quality, blocksGpu);
+                    watch.Stop();
+                    Emit($"gpu {size}x{size} {quality} = {watch.ElapsedMilliseconds} ms ok={gpuOk}");
                 }
             }
 
-            int bx = (Size + Block - 1) / Block;
-            var blocks = new byte[bx * bx * 16];
-
-            AeroflyConv.Core.Codecs.AstcGpuEncoder.Mode = AeroflyConv.Core.Codecs.AstcBackend.Cpu;
-            var warm = new byte[bx * bx * 16];
-            AeroflyConv.Core.Codecs.AstcEncoder.Encode(rgba, 256, 256, Block, Block, new byte[((256 + Block - 1) / Block) * ((256 + Block - 1) / Block) * 16], AeroflyConv.Core.Codecs.AstcQuality.Fast);
-            var cpu = System.Diagnostics.Stopwatch.StartNew();
-            AeroflyConv.Core.Codecs.AstcEncoder.Encode(rgba, Size, Size, Block, Block, blocks, AeroflyConv.Core.Codecs.AstcQuality.Fast);
-            cpu.Stop();
-
-            var gpu = System.Diagnostics.Stopwatch.StartNew();
-            AeroflyConv.Core.Codecs.AstcGpuEncoder.Mode = AeroflyConv.Core.Codecs.AstcBackend.Gpu;
-            bool gpuOk = AeroflyConv.Core.Codecs.AstcGpuEncoder.TryEncode(
-                rgba, Size, Size, Block, Block, AeroflyConv.Core.Codecs.AstcQuality.Fast, blocks);
-            gpu.Stop();
-
-            global::Android.Util.Log.Info("HorizonBench",
-                $"cpu={cpu.ElapsedMilliseconds}ms gpu={gpu.ElapsedMilliseconds}ms gpuOk={gpuOk} status={AeroflyConv.Core.Codecs.AstcGpuEncoder.Status} enc={_adreno?.Status} soc={AeroflyConv.Core.Codecs.GpuEnvironment.Describe()}");
+            string speedPath = System.IO.Path.Combine(BaseDirStatic(), "speed.txt");
+            System.IO.File.WriteAllText(speedPath, report.ToString());
         }
         catch (Exception ex)
         {
-            global::Android.Util.Log.Info("HorizonBench", "failed: " + ex);
+            Emit("failed: " + ex);
         }
+        finally
+        {
+            AeroflyConv.Core.Codecs.AstcGpuEncoder.Mode = AeroflyConv.Core.Codecs.AstcBackend.Auto;
+        }
+    }
+
+    private static string BaseDirStatic() =>
+        global::Android.App.Application.Context.GetExternalFilesDir(null)?.AbsolutePath
+        ?? global::Android.App.Application.Context.CacheDir!.AbsolutePath;
+
+    private static byte[] Gradient(int size)
+    {
+        byte[] rgba = new byte[size * size * 4];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                int o = (y * size + x) * 4;
+                rgba[o] = (byte)(x * 255 / size);
+                rgba[o + 1] = (byte)(y * 255 / size);
+                rgba[o + 2] = (byte)((x ^ y) & 0xFF);
+                rgba[o + 3] = 255;
+            }
+        }
+
+        return rgba;
+    }
+
+    private static double Psnr(byte[] a, byte[] b, int size)
+    {
+        byte[] da = new byte[size * size * 4];
+        byte[] db = new byte[size * size * 4];
+        AeroflyConv.Core.Codecs.AstcCodec.Decode(a, size, size, 6, 6, da);
+        AeroflyConv.Core.Codecs.AstcCodec.Decode(b, size, size, 6, 6, db);
+
+        double sum = 0;
+        for (int i = 0; i < da.Length; i++)
+        {
+            if ((i & 3) == 3)
+                continue;
+            int d = da[i] - db[i];
+            sum += d * d;
+        }
+
+        double mse = sum / (size * size * 3.0);
+        return mse <= 0.0001 ? 99 : 10 * Math.Log10(255.0 * 255.0 / mse);
     }
 }
