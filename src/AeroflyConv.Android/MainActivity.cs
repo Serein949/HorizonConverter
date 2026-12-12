@@ -167,10 +167,13 @@ public class MainActivity : Activity
         AndroidImageDecoder.Install();
         // SoC/GPU detection plus the optional Adreno ASTC kernel (falls back to the CPU).
         AndroidGpuInfo.Install();
-        var adreno = new AdrenoAstcEncoder();
+        _adreno = new AdrenoAstcEncoder();
+        var adreno = _adreno;
         adreno.Probe();
         AstcGpuEncoder.Install(adreno);
         Log($"[gpu] {GpuEnvironment.Describe()} · ASTC: {AstcGpuEncoder.Status}");
+        if (Intent?.GetBooleanExtra("gpubench", false) == true)
+            Task.Run(() => RunGpuBench());
         Title = ProductLabel;
         // let the wallpaper gradient run under the status bar; the insets listener pads the content
         Window?.AddFlags(WindowManagerFlags.DrawsSystemBarBackgrounds);
@@ -1512,5 +1515,49 @@ public class MainActivity : Activity
 
         private static int Dp(Activity activity, int value) =>
             (int)(value * (activity.Resources?.DisplayMetrics?.Density ?? 1f));
+    }
+
+    /// <summary>One-shot timing of the CPU and GPU ASTC encoders (adb: --ez gpubench true).</summary>
+    private static AdrenoAstcEncoder? _adreno;
+
+    private static void RunGpuBench()
+    {
+        const int Size = 1024;
+        const int Block = 6;
+        try
+        {
+            byte[] rgba = new byte[Size * Size * 4];
+            for (int y = 0; y < Size; y++)
+            {
+                for (int x = 0; x < Size; x++)
+                {
+                    int o = (y * Size + x) * 4;
+                    rgba[o] = (byte)(x * 255 / Size);
+                    rgba[o + 1] = (byte)(y * 255 / Size);
+                    rgba[o + 2] = (byte)((x ^ y) & 0xFF);
+                    rgba[o + 3] = 255;
+                }
+            }
+
+            int bx = (Size + Block - 1) / Block;
+            var blocks = new byte[bx * bx * 16];
+
+            var cpu = System.Diagnostics.Stopwatch.StartNew();
+            AeroflyConv.Core.Codecs.AstcEncoder.Encode(rgba, Size, Size, Block, Block, blocks, AeroflyConv.Core.Codecs.AstcQuality.Fast);
+            cpu.Stop();
+
+            var gpu = System.Diagnostics.Stopwatch.StartNew();
+            AeroflyConv.Core.Codecs.AstcGpuEncoder.Mode = AeroflyConv.Core.Codecs.AstcBackend.Gpu;
+            bool gpuOk = AeroflyConv.Core.Codecs.AstcGpuEncoder.TryEncode(
+                rgba, Size, Size, Block, Block, AeroflyConv.Core.Codecs.AstcQuality.Fast, blocks);
+            gpu.Stop();
+
+            global::Android.Util.Log.Info("HorizonBench",
+                $"cpu={cpu.ElapsedMilliseconds}ms gpu={gpu.ElapsedMilliseconds}ms gpuOk={gpuOk} status={AeroflyConv.Core.Codecs.AstcGpuEncoder.Status} enc={_adreno?.Status} soc={AeroflyConv.Core.Codecs.GpuEnvironment.Describe()}");
+        }
+        catch (Exception ex)
+        {
+            global::Android.Util.Log.Info("HorizonBench", "failed: " + ex);
+        }
     }
 }
