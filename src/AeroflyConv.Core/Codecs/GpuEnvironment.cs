@@ -19,6 +19,9 @@ public static class GpuEnvironment
     /// <summary>True when the host reported a Qualcomm SoC.</summary>
     public static bool IsQualcomm { get; set; }
 
+    /// <summary>Result of the host's GPU compute smoke test, for logs.</summary>
+    public static string ProbeMessage { get; set; } = string.Empty;
+
     public static bool IsSnapdragon =>
         IsQualcomm ||
         SocModel.Contains("snapdragon", StringComparison.OrdinalIgnoreCase) ||
