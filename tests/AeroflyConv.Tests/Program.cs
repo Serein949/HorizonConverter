@@ -3,6 +3,7 @@ using AeroflyConv.Core;
 using AeroflyConv.Core.Tm;
 using AeroflyConv.Core.Aerofly;
 using AeroflyConv.Core.Conversion;
+using AeroflyConv.Core.Media;
 using AeroflyConv.Core.Textures;
 
 namespace AeroflyConv.Tests;
@@ -26,6 +27,7 @@ internal static class Program
         Run("etc2 ttc uses the tmcompress payload", TtcEtc2Payload);
     Run("shipped scenery tiles are readable", ShippedTileLayout);
     Run("preview container matches the converter layout", PreviewContainer);
+        Run("managed PNG decoder round trips the writer", PngRoundTrip);
         if (skipSlow) Console.WriteLine("skip: A350 hull (slow)");
         else Run("A350 hull matches geometry", A350Hull);
         if (skipSlow) Console.WriteLine("skip: shipped tmb round trip (slow)");
@@ -82,6 +84,30 @@ internal static class Program
 
     /// <summary>%TEMP% is not writable for spawned processes on this machine, so stay beside the binary.</summary>
     private static string WorkRoot => Path.Combine(AppContext.BaseDirectory, "tmp-tests");
+
+    private static void PngRoundTrip()
+    {
+        const int width = 37, height = 23;
+        byte[] rgba = new byte[width * height * 4];
+        var random = new Random(7);
+        for (int i = 0; i < width * height; i++)
+        {
+            rgba[i * 4] = (byte)random.Next(256);
+            rgba[i * 4 + 1] = (byte)(i * 255 / (width * height));
+            rgba[i * 4 + 2] = (byte)(i % 256);
+            rgba[i * 4 + 3] = (byte)(i % 7 == 0 ? 128 : 255);
+        }
+
+        using var buffer = new MemoryStream();
+        PngWriter.Write(buffer, rgba, width, height, withAlpha: true);
+        byte[] png = buffer.ToArray();
+        if (!PngReader.TryDecode(png, out byte[] decoded, out int w, out int h))
+            throw new InvalidOperationException("managed decoder declined its own writer output");
+        if (w != width || h != height)
+            throw new InvalidOperationException($"PNG size mismatch {w}x{h}");
+        if (!decoded.AsSpan().SequenceEqual(rgba))
+            throw new InvalidOperationException("PNG round trip changed pixels");
+    }
 
     private static void Run(string name, Action test)
     {
