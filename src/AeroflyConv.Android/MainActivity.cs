@@ -278,9 +278,13 @@ public class MainActivity : Activity
         _btnConvert = FindViewById<Button>(Resource.Id.btnConvert)!;
         _scrollLog = FindViewById<ScrollView>(Resource.Id.scrollLog)!;
 
-        // The old "Alpha" wordmark is gone; keep the view for layout compatibility but hide it.
-        TextView edition = FindViewById<TextView>(Resource.Id.tvEdition)!;
-        edition.Visibility = ViewStates.Gone;
+        // The old "Alpha" wordmark slot now shows the encoder status badge.
+        _tvGpu = FindViewById<TextView>(Resource.Id.tvEdition)!;
+        _tvGpu.Visibility = ViewStates.Visible;
+        _tvGpu.Text = "检测中…";
+        _tvGpu.SetTextSize(global::Android.Util.ComplexUnitType.Sp, 13f);
+        _tvGpu.Typeface = global::Android.Graphics.Typeface.DefaultBold;
+        _tvGpu.SetTextColor(Color.ParseColor("#7E8B9C"));
 
         // mode hint line under the pills
         _tvModeHint = new TextView(this) { TextSize = 11.5f };
@@ -296,6 +300,7 @@ public class MainActivity : Activity
         }
 
         ApplyWindowInsets();
+        UpdateGpuBadge();
     }
 
     /// <summary>
@@ -1385,7 +1390,7 @@ public class MainActivity : Activity
                     string dest = Path.Combine(outDir, Path.GetFileName(outcome.Output));
                     File.Copy(outcome.Output, dest, overwrite: true);
                     lines.Add($"OK {Path.GetFileName(file)} -> {dest} | {outcome.Summary}");
-                    Log($"Done {Path.GetFileName(file)} -> {Path.GetFileName(dest)}");
+                    Log($"完成 {Path.GetFileName(file)} -> {Path.GetFileName(dest)}");
                 }
                 else
                 {
@@ -1517,8 +1522,37 @@ public class MainActivity : Activity
             (int)(value * (activity.Resources?.DisplayMetrics?.Density ?? 1f));
     }
 
+    /// <summary>Shows whether the Adreno kernel passed its probe, so users can see the encoder in use.</summary>
+    private void UpdateGpuBadge()
+    {
+        if (_tvGpu is null || _adreno is null)
+            return;
+
+        try
+        {
+            string status = _adreno.Status;
+            Log($"[gpu] {GpuEnvironment.Describe()} · ASTC: {status}");
+
+            if (_adreno.KernelReady)
+            {
+                _tvGpu.Text = "GPU 加速";
+                _tvGpu.SetTextColor(Color.ParseColor("#5BC8FF"));
+            }
+            else
+            {
+                _tvGpu.Text = "CPU 编码";
+                _tvGpu.SetTextColor(Color.ParseColor("#7E8B9C"));
+            }
+        }
+        catch (Exception ex)
+        {
+            Log("[gpu] badge update failed: " + ex.Message);
+        }
+    }
+
     /// <summary>One-shot timing of the CPU and GPU ASTC encoders (adb: --ez gpubench true).</summary>
     private static AdrenoAstcEncoder? _adreno;
+    private TextView? _tvGpu;
 
     private static void RunGpuBench()
     {
@@ -1542,6 +1576,9 @@ public class MainActivity : Activity
             int bx = (Size + Block - 1) / Block;
             var blocks = new byte[bx * bx * 16];
 
+            AeroflyConv.Core.Codecs.AstcGpuEncoder.Mode = AeroflyConv.Core.Codecs.AstcBackend.Cpu;
+            var warm = new byte[bx * bx * 16];
+            AeroflyConv.Core.Codecs.AstcEncoder.Encode(rgba, 256, 256, Block, Block, new byte[((256 + Block - 1) / Block) * ((256 + Block - 1) / Block) * 16], AeroflyConv.Core.Codecs.AstcQuality.Fast);
             var cpu = System.Diagnostics.Stopwatch.StartNew();
             AeroflyConv.Core.Codecs.AstcEncoder.Encode(rgba, Size, Size, Block, Block, blocks, AeroflyConv.Core.Codecs.AstcQuality.Fast);
             cpu.Stop();

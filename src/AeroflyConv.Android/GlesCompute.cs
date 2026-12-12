@@ -10,8 +10,8 @@ namespace AeroflyConv.Android;
 
 /// <summary>
 /// Headless GLES 3.1 compute helper: an EGL pbuffer context plus one SSBO-to-SSBO
-/// dispatch. Used by the Adreno ASTC encoder; every failure returns false so the
-/// caller can fall back to the CPU.
+/// dispatch. <see cref="TryCreate"/> reports why the context or the kernel could not be
+/// created so the caller can log it and fall back to the CPU encoder.
 /// </summary>
 internal sealed class GlesCompute : IDisposable
 {
@@ -23,27 +23,39 @@ internal sealed class GlesCompute : IDisposable
     private int _program;
     private int _srcBuffer;
     private int _dstBuffer;
+    private readonly object _gate = new();
     private readonly Java.Nio.IntBuffer _bufferIds = Java.Nio.IntBuffer.Allocate(2);
     private readonly Java.Nio.IntBuffer _deleteIds = Java.Nio.IntBuffer.Allocate(1);
 
-    public static GlesCompute? TryCreate(string shaderSource)
+    public static GlesCompute? TryCreate(string shaderSource, out string reason)
     {
         var compute = new GlesCompute();
-        return compute.Initialize(shaderSource) ? compute : null;
+        if (compute.Initialize(shaderSource, out reason))
+            return compute;
+
+        compute.Dispose();
+        return null;
     }
 
-    private bool Initialize(string shaderSource)
+    private bool Initialize(string shaderSource, out string reason)
     {
+        reason = "unknown failure";
         try
         {
             _display = EGL14.EglGetDisplay(EGL14.EglDefaultDisplay);
             if (_display == EGL14.EglNoDisplay)
+            {
+                reason = "eglGetDisplay returned EGL_NO_DISPLAY";
                 return false;
+            }
 
             int[] major = new int[1];
             int[] minor = new int[1];
             if (!EGL14.EglInitialize(_display, major, 0, minor, 0))
+            {
+                reason = $"eglInitialize failed (0x{EGL14.EglGetError():X4})";
                 return false;
+            }
 
             int[] configAttributes =
             {
@@ -60,29 +72,51 @@ internal sealed class GlesCompute : IDisposable
             if (!EGL14.EglChooseConfig(_display, configAttributes, 0, configs, 0, 1, configCount, 0) ||
                 configCount[0] < 1)
             {
+                reason = $"eglChooseConfig found no ES3 pbuffer config (0x{EGL14.EglGetError():X4})";
                 return false;
             }
 
             int[] contextAttributes = { EGL14.EglContextClientVersion, 3, EGL14.EglNone };
             _context = EGL14.EglCreateContext(_display, configs[0], EGL14.EglNoContext, contextAttributes, 0);
             if (_context == EGL14.EglNoContext)
+            {
+                reason = $"eglCreateContext failed (0x{EGL14.EglGetError():X4})";
                 return false;
+            }
 
             int[] surfaceAttributes = { EGL14.EglWidth, 1, EGL14.EglHeight, 1, EGL14.EglNone };
             _surface = EGL14.EglCreatePbufferSurface(_display, configs[0], surfaceAttributes, 0);
             if (_surface == EGL14.EglNoSurface)
+            {
+                reason = $"eglCreatePbufferSurface failed (0x{EGL14.EglGetError():X4})";
                 return false;
+            }
 
             if (!EGL14.EglMakeCurrent(_display, _surface, _surface, _context))
+            {
+                reason = $"eglMakeCurrent failed (0x{EGL14.EglGetError():X4})";
                 return false;
+            }
+
+            reason = $"GLES {GLES31.GlGetString(GLES31.GlVersion)} / {GLES31.GlGetString(GLES31.GlRenderer)}";
 
             int shader = GLES31.GlCreateShader(GLES31.GlComputeShader);
+            if (shader == 0)
+            {
+                reason = $"glCreateShader failed (0x{GLES31.GlGetError():X4})";
+                return false;
+            }
+
             GLES31.GlShaderSource(shader, shaderSource);
             GLES31.GlCompileShader(shader);
             int[] status = new int[1];
             GLES31.GlGetShaderiv(shader, GLES31.GlCompileStatus, status, 0);
             if (status[0] == 0)
+            {
+                reason = "shader compile failed: " + ShaderLog(shader);
+                GLES31.GlDeleteShader(shader);
                 return false;
+            }
 
             _program = GLES31.GlCreateProgram();
             GLES31.GlAttachShader(_program, shader);
@@ -90,21 +124,62 @@ internal sealed class GlesCompute : IDisposable
             GLES31.GlGetProgramiv(_program, GLES31.GlLinkStatus, status, 0);
             GLES31.GlDeleteShader(shader);
             if (status[0] == 0)
+            {
+                reason = "program link failed: " + ProgramLog(_program);
                 return false;
+            }
 
-            GLES31.GlGenBuffers(1, new[] { _srcBuffer }, 0);
-            GLES31.GlGenBuffers(1, new[] { _dstBuffer }, 0);
-            return _srcBuffer != 0 && _dstBuffer != 0;
+            int[] ids = new int[2];
+            GLES31.GlGenBuffers(2, ids, 0);
+            int genError = GLES31.GlGetError();
+            _srcBuffer = ids[0];
+            _dstBuffer = ids[1];
+            if (_srcBuffer == 0 || _dstBuffer == 0)
+            {
+                reason = $"glGenBuffers returned 0 (gl error 0x{genError:X4})";
+                return false;
+            }
+
+            // The context stays bound to the thread that created it, so release it here and
+            // re-bind on every Run() call.
+            EGL14.EglMakeCurrent(_display, EGL14.EglNoSurface, EGL14.EglNoSurface, EGL14.EglNoContext);
+            reason = "ready";
+            return true;
         }
-        catch
+        catch (Exception ex)
         {
+            reason = $"{ex.GetType().Name}: {ex.Message}";
             return false;
         }
     }
 
+    private static string ShaderLog(int shader)
+    {
+        try
+        {
+            return GLES31.GlGetShaderInfoLog(shader)?.Trim() ?? "(no log)";
+        }
+        catch
+        {
+            return "(log unavailable)";
+        }
+    }
+
+    private static string ProgramLog(int program)
+    {
+        try
+        {
+            return GLES31.GlGetProgramInfoLog(program)?.Trim() ?? "(no log)";
+        }
+        catch
+        {
+            return "(log unavailable)";
+        }
+    }
+
     /// <summary>
-    /// Runs the kernel over <paramref name="source"/> (RGBA bytes) and copies the
-    /// 16-byte blocks back. Returns false on any driver/runtime failure.
+    /// Runs the kernel over <paramref name="source"/> (RGBA bytes) and copies the 16-byte
+    /// blocks back. Returns false on any driver or runtime failure.
     /// </summary>
     public bool Run(
         byte[] source,
@@ -119,17 +194,31 @@ internal sealed class GlesCompute : IDisposable
         int endpointBits,
         int endpointCount,
         int cem,
-        out uint[] blocks)
+        out uint[] blocks,
+        out string error)
     {
         blocks = Array.Empty<uint>();
+        error = string.Empty;
+
         int blocksX = (width + blockWidth - 1) / blockWidth;
         int blocksY = (height + blockHeight - 1) / blockHeight;
         int blockCount = blocksX * blocksY;
         if (blockCount <= 0)
+        {
+            error = "empty image";
             return false;
+        }
 
+        lock (_gate)
+        {
         try
         {
+            if (!EGL14.EglMakeCurrent(_display, _surface, _surface, _context))
+            {
+                error = $"eglMakeCurrent failed (0x{EGL14.EglGetError():X4})";
+                return false;
+            }
+
             GLES31.GlUseProgram(_program);
 
             GLES31.GlBindBuffer(GLES31.GlShaderStorageBuffer, _srcBuffer);
@@ -138,7 +227,11 @@ internal sealed class GlesCompute : IDisposable
                 GLES31.GlShaderStorageBuffer, 0, source.Length,
                 GLES31.GlMapWriteBit | GLES31.GlMapInvalidateBufferBit);
             if (srcMap is not ByteBuffer srcBytes)
+            {
+                error = $"map(source) returned {srcMap?.GetType().Name ?? "null"}";
                 return false;
+            }
+
             srcBytes.Put(source);
             GLES31.GlUnmapBuffer(GLES31.GlShaderStorageBuffer);
 
@@ -166,12 +259,22 @@ internal sealed class GlesCompute : IDisposable
             GLES31.GlMemoryBarrier(GLES31.GlShaderStorageBarrierBit | GLES31.GlBufferUpdateBarrierBit);
             GLES31.GlFinish();
 
+            int glError = GLES31.GlGetError();
+            if (glError != GLES31.GlNoError)
+            {
+                error = $"gl error 0x{glError:X4} after dispatch";
+                return false;
+            }
+
             GLES31.GlBindBuffer(GLES31.GlShaderStorageBuffer, _dstBuffer);
             var dstMap = GLES31.GlMapBufferRange(
                 GLES31.GlShaderStorageBuffer, 0, dstLength,
-                GLES31.GlMapReadBit | GLES31.GlMapInvalidateBufferBit);
+                GLES31.GlMapReadBit);
             if (dstMap is not ByteBuffer dstBytes)
+            {
+                error = $"map(output) returned {dstMap?.GetType().Name ?? "null"} (gl error 0x{GLES31.GlGetError():X4}, len {dstLength})";
                 return false;
+            }
 
             byte[] raw = new byte[dstLength];
             dstBytes.Get(raw);
@@ -181,9 +284,22 @@ internal sealed class GlesCompute : IDisposable
             System.Buffer.BlockCopy(raw, 0, blocks, 0, dstLength);
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            error = $"{ex.GetType().Name}: {ex.Message}";
             return false;
+        }
+        finally
+        {
+            try
+            {
+                EGL14.EglMakeCurrent(_display, EGL14.EglNoSurface, EGL14.EglNoSurface, EGL14.EglNoContext);
+            }
+            catch
+            {
+                // best effort
+            }
+        }
         }
     }
 
@@ -191,10 +307,12 @@ internal sealed class GlesCompute : IDisposable
     {
         try
         {
-            if (_srcBuffer != 0)
-                GLES31.GlDeleteBuffers(1, _deleteIds);
-            if (_dstBuffer != 0)
-                GLES31.GlDeleteBuffers(1, _deleteIds);
+            if (_srcBuffer != 0 || _dstBuffer != 0)
+            {
+                int[] ids = { _srcBuffer, _dstBuffer };
+                GLES31.GlDeleteBuffers(2, ids, 0);
+            }
+
             if (_program != 0)
                 GLES31.GlDeleteProgram(_program);
 

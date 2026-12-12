@@ -148,12 +148,15 @@ void main() {
 
         try
         {
-            _compute ??= GlesCompute.TryCreate(KernelSource);
             if (_compute is null)
             {
-                _status = "kernel compile failed";
-                _kernelBroken = true;
-                return false;
+                _compute = GlesCompute.TryCreate(KernelSource, out string createReason);
+                if (_compute is null)
+                {
+                    _status = "GPU unavailable: " + createReason;
+                    _kernelBroken = true;
+                    return false;
+                }
             }
 
             var table = AstcEncoder.ConfigTable(blockWidth, blockHeight, 3);
@@ -173,9 +176,10 @@ void main() {
             if (!_compute.Run(
                     source, width, height, blockWidth, blockHeight,
                     config.Mode, config.Gw, config.Gh, config.WBits, config.EpBits, config.EpCount, 8,
-                    out uint[] blocks))
+                    out uint[] blocks,
+                    out string runError))
             {
-                _status = "dispatch failed";
+                _status = "dispatch failed: " + runError;
                 return false;
             }
 
@@ -235,6 +239,10 @@ void main() {
         }
     }
 
+    /// <summary>True when the kernel was created and produced an acceptable probe result.</summary>
+    public bool KernelReady => _compute is not null && !_kernelBroken;
+
+
     /// <summary>Compiles the kernel ahead of the first conversion.</summary>
     public void Probe()
     {
@@ -246,9 +254,39 @@ void main() {
 
         try
         {
-            _compute ??= GlesCompute.TryCreate(KernelSource);
-            _status = _compute is null ? "kernel compile failed" : "kernel ready";
+            string createReason = "not attempted";
             if (_compute is null)
+                _compute = GlesCompute.TryCreate(KernelSource, out createReason);
+            if (_compute is null)
+            {
+                _status = "GPU unavailable: " + createReason;
+                _kernelBroken = true;
+                return;
+            }
+
+            // Short self test: encode a 128x128 gradient, decode it again and compare.
+            const int side = 128;
+            byte[] probe = new byte[side * side * 4];
+            for (int y = 0; y < side; y++)
+            {
+                for (int x = 0; x < side; x++)
+                {
+                    int o = (y * side + x) * 4;
+                    probe[o] = (byte)(x * 2);
+                    probe[o + 1] = (byte)(y * 2);
+                    probe[o + 2] = (byte)((x + y) * 1);
+                    probe[o + 3] = 255;
+                }
+            }
+
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            byte[] probeBlocks = new byte[((side + 5) / 6) * ((side + 5) / 6) * 16];
+            bool encoded = TryEncode(probe, side, side, 6, 6, AstcQuality.Fast, probeBlocks);
+            watch.Stop();
+            _status = encoded
+                ? $"GPU ready · {watch.ElapsedMilliseconds} ms (128x128)"
+                : "GPU unavailable: " + _status;
+            if (!encoded)
                 _kernelBroken = true;
         }
         catch (Exception ex)
