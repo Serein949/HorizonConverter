@@ -374,6 +374,21 @@ public static class AstcEncoder
 
     // ------------------------------------------------------- configuration set
 
+    /// <summary>Diagnostic: the single-partition block modes this encoder can emit.</summary>
+    public static (int Mode, int Gw, int Gh, int WBits, int EpBits, int EpCount)[] ConfigTable(
+        int blockWidth, int blockHeight, int channels)
+    {
+        Config[] configs = GetConfigs(blockWidth, blockHeight, channels);
+        var table = new (int, int, int, int, int, int)[configs.Length];
+        for (int i = 0; i < configs.Length; i++)
+        {
+            Config c = configs[i];
+            table[i] = (c.Mode, c.Gw, c.Gh, c.WBits, c.EpBits, c.EpCount);
+        }
+
+        return table;
+    }
+
     private static Config[] GetConfigs(int blockWidth, int blockHeight, int channels)
     {
         int key = (blockWidth << 16) | (blockHeight << 8) | channels;

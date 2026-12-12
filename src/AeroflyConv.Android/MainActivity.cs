@@ -170,6 +170,7 @@ public class MainActivity : Activity
         var adreno = new AdrenoAstcEncoder();
         adreno.Probe();
         AstcGpuEncoder.Install(adreno);
+        Log($"[gpu] {GpuEnvironment.Describe()} · ASTC: {AstcGpuEncoder.Status}");
         Title = ProductLabel;
         // let the wallpaper gradient run under the status bar; the insets listener pads the content
         Window?.AddFlags(WindowManagerFlags.DrawsSystemBarBackgrounds);
