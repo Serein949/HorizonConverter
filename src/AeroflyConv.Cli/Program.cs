@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using AeroflyConv.Core;
 using AeroflyConv.Core.Conversion;
@@ -127,6 +127,23 @@ internal static class Program
                     }
 
                     options.AstcQuality = quality;
+                    break;
+                }
+                case "--lzham":
+                {
+                    string text = RequireArg(args, ref i, arg).ToLowerInvariant();
+                    options.LzhamLevel = text switch
+                    {
+                        "normal" or "0" or "best" => 0,
+                        "fast" or "1" or "default" => 1,
+                        "turbo" or "2" => 2,
+                        _ => -1,
+                    };
+                    if (options.LzhamLevel < 0)
+                    {
+                        Console.Error.WriteLine($"unknown --lzham level '{text}': use normal, fast or turbo.");
+                        return 2;
+                    }
                     break;
                 }
                 case "--astc-backend":
@@ -402,6 +419,9 @@ internal static class Program
                                       SteamLibrary game directory.
                   --target <platform> fs4 (PC: DXT5/DXT1) or fsg (mobile: ASTC 6x6/ETC2);
                                       sets the default format, --format still wins
+              --lzham <level>         LZHAM effort: fast (default) | normal | turbo.
+                                      Only the match search changes, so the output
+                                      stays a normal LZHAM stream.
               -f, --format <fmt>      TTX target format (default dxt_auto):
                                       dxt_auto, dxt1, dxt5, type_rgba, type_r,
                                       etc2, type_rgba_etc2,

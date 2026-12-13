@@ -76,7 +76,7 @@ public static class PreviewWriter
         }
 
         byte[] inner = BuildInner(width, height, mips, payload);
-        byte[] block = TmCompress.Compress(inner);
+        byte[] block = TmCompress.Compress(inner, 1);
         byte[] outerBody = Concat(
             U64Node(SizeType, FieldUncompressed, (ulong)inner.Length),
             U64Node(SizeType, FieldCompressed, (ulong)block.Length),

@@ -1,4 +1,4 @@
-using Android.Opengl;
+﻿using Android.Opengl;
 using Java.Nio;
 using EGL14 = Android.Opengl.EGL14;
 using EglConfig = Android.Opengl.EGLConfig;
@@ -29,12 +29,35 @@ internal sealed class GlesCompute : IDisposable
 
     public static GlesCompute? TryCreate(string shaderSource, out string reason)
     {
+        return TryCreate(shaderSource, out reason, out _);
+    }
+
+    public static GlesCompute? TryCreate(string shaderSource, out string reason, out string renderer)
+    {
         var compute = new GlesCompute();
         if (compute.Initialize(shaderSource, out reason))
+        {
+            renderer = compute.ReadRenderer();
             return compute;
+        }
 
+        renderer = string.Empty;
         compute.Dispose();
         return null;
+    }
+
+    /// <summary>GL_RENDERER of the context we made, e.g. "Adreno (TM) 740", "Mali-G715", "Xclipse 920".</summary>
+    private string ReadRenderer()
+    {
+        try
+        {
+            string? name = GLES20.GlGetString(GLES20.GlRenderer);
+            return name ?? string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
+        }
     }
 
     private bool Initialize(string shaderSource, out string reason)

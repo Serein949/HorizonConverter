@@ -1,4 +1,4 @@
-namespace AeroflyConv.Core.Codecs;
+﻿namespace AeroflyConv.Core.Codecs;
 
 /// <summary>
 /// A GPU implementation of the ASTC block encoder. Implementations live in the host
@@ -48,16 +48,16 @@ public static class AstcGpuEncoder
     public static string InstalledName => _encoder?.Name ?? "none";
 
     /// <summary>
-    /// True when a GPU attempt makes sense: the caller allows it, an encoder is
-    /// installed, the device looks capable and the last self-check passed.
+    /// True when a GPU attempt makes sense: the caller allows it, an encoder is installed and its
+    /// last self-check passed. The check is deliberately vendor neutral - Adreno, Mali, Xclipse and
+    /// desktop GPUs all go through the same GLES/OpenCL kernel, and a driver that cannot run it
+    /// fails the self-check once and is then skipped for the rest of the process.
     /// </summary>
     public static bool ShouldTryGpu => Mode switch
     {
         AstcBackend.Cpu => false,
         AstcBackend.Gpu => _encoder is not null && _encoder.IsAvailable,
-        // Desktop builds accept any installed backend; phones stay on Adreno only.
-        _ => _encoder is not null && _encoder.IsAvailable &&
-             (GpuEnvironment.Platform != "android" || GpuEnvironment.IsAdreno),
+        _ => _encoder is not null && _encoder.IsAvailable,
     };
 
     /// <summary>

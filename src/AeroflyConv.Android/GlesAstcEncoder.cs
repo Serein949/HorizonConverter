@@ -1,13 +1,14 @@
-using AeroflyConv.Core.Codecs;
+﻿using AeroflyConv.Core.Codecs;
 
 namespace AeroflyConv.Android;
 
 /// <summary>
-/// Adreno ASTC encoder backed by a GLES 3.1 compute kernel: one invocation per block,
-/// single partition, single plane, CEM 8 (RGB). The GPU output is decoded again with
-/// our own decoder before it is accepted, so a broken driver falls back to the CPU.
+/// GLES 3.1 compute ASTC encoder (Adreno, Mali, Xclipse, ...): one invocation per block,
+/// single partition, single plane, CEM 8 (RGB). Nothing in the kernel is vendor specific;
+/// the GPU output is decoded again with our own decoder before it is accepted, so a driver
+/// that mis-compiles the kernel or misses a feature falls back to the CPU automatically.
 /// </summary>
-public sealed class AdrenoAstcEncoder : IAstcGpuEncoder
+public sealed class GlesAstcEncoder : IAstcGpuEncoder
 {
     private const string KernelSource = @"#version 310 es
 precision highp float;
@@ -126,7 +127,9 @@ void main() {
     private string _status = "not probed";
     private bool _kernelBroken;
 
-    public string Name => "Adreno GLES 3.1 compute";
+    public string Name => string.IsNullOrEmpty(GpuEnvironment.GpuName)
+        ? "GLES 3.1 compute"
+        : GpuEnvironment.GpuName + " · GLES 3.1 compute";
 
     public bool IsAvailable => _compute is not null && !_kernelBroken;
 
@@ -141,7 +144,7 @@ void main() {
         AstcQuality quality,
         Span<byte> output)
     {
-        if (_kernelBroken || !GpuEnvironment.IsAdreno)
+        if (_kernelBroken)
             return false;
         if (blockWidth is not (4 or 5 or 6) || blockHeight != blockWidth)
             return false;
@@ -150,7 +153,15 @@ void main() {
         {
             if (_compute is null)
             {
-                _compute = GlesCompute.TryCreate(KernelSource, out string createReason);
+                _compute = GlesCompute.TryCreate(KernelSource, out string createReason, out string renderer);
+                if (!string.IsNullOrEmpty(renderer))
+                {
+                    // The driver is the only reliable source of the GPU name: sysfs covers Adreno and
+                    // some Mali kernels, GL_RENDERER covers everything else (Xclipse, PowerVR, ...).
+                    GpuEnvironment.GpuName = renderer;
+                    GpuEnvironment.Platform ??= "android";
+                }
+
                 if (_compute is null)
                 {
                     _status = "GPU unavailable: " + createReason;

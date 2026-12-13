@@ -1,3 +1,17 @@
+## 1.1 — faster LZHAM, GPU support beyond Adreno
+
+* LZHAM has effort levels now: `fast` (default for texture payloads), `normal` (the previous
+  reference-quality search) and `turbo`. Only the match search changes, so every level still writes
+  a normal LZHAM stream the game can inflate.
+  Measured on a 4096² payload: ASTC 4.5 s → 1.35 s (3.3×) for +2% size; DXT5 16 MB 3.1 s → 0.75 s
+  (4.1×) for +5% size.
+* CLI: `--lzham fast|normal|turbo` (default `fast`); the option only affects newly written files.
+* Android GPU path is vendor neutral: the GLES 3.1 compute kernel runs on any driver (Adreno, Mali,
+  Xclipse, PowerVR, desktop GLES) and the GPU name is read from `GL_RENDERER`. A driver that
+  mis-compiles the kernel fails the start-up self-check once and the process falls back to the CPU.
+  `AdrenoAstcEncoder` is now `GlesAstcEncoder`, and `AstcGpuEncoder.ShouldTryGpu` no longer requires
+  an Adreno GPU.
+
 ## 1.1 — desktop GPU encoding
 
 * OpenCL ASTC backend (`src/AeroflyConv.Gpu`): one block per work-item, same bit packing as the CPU

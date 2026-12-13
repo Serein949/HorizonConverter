@@ -189,3 +189,21 @@ and the GPU result has to be compressed on the CPU like any other payload.
 
 Next steps that would move the whole-file number: multi-threaded LZHAM matching, a faster LZHAM
 preset, or skipping LZHAM when the game accepts uncompressed TTX.
+
+## LZHAM effort levels (desktop, 16 threads)
+
+The encoder search is the only thing that changes with `--lzham`; the stream format is identical.
+
+| Payload | Level | Time | Ratio | Size |
+| --- | --- | --- | --- | --- |
+| ASTC 6x6, 4096² (7.5 MB) | normal | 4 495 ms | 2.87× | 2 601 903 B |
+| ASTC 6x6, 4096² | fast | 1 354 ms | 2.81× | 2 655 681 B |
+| ASTC 6x6, 4096² | turbo | 935 ms | 2.79× | 2 679 285 B |
+| DXT5, 4096² (16.8 MB) | normal | 3 085 ms | 6.04× | 2 777 356 B |
+| DXT5, 4096² | fast | 748 ms | 5.73× | 2 925 920 B |
+| DXT5, 4096² | turbo | 724 ms | 5.54× | 3 026 076 B |
+
+`fast` is the default because it removes ~70% of the compression time for 2–5% size, while `turbo`
+buys little more time and costs another ~4%. Whole-file effect at 4096² (PNG → ASTC → TTX):
+7.35 s with `normal`, 6.04 s with `fast`, 5.65 s with `turbo` - the encoder is no longer the
+bottleneck, so the remaining time is ASTC plus mip generation.

@@ -1,4 +1,4 @@
-using Android.App;
+﻿using Android.App;
 using Android.Content;
 using Android.Database;
 using Android.Graphics;
@@ -168,7 +168,7 @@ public class MainActivity : Activity
         AndroidImageDecoder.Install();
         // SoC/GPU detection plus the optional Adreno ASTC kernel (falls back to the CPU).
         AndroidGpuInfo.Install();
-        _adreno = new AdrenoAstcEncoder();
+        _adreno = new GlesAstcEncoder();
         var adreno = _adreno;
         adreno.Probe();
         AstcGpuEncoder.Install(adreno);
@@ -1558,7 +1558,7 @@ public class MainActivity : Activity
         }
     }
 
-    private static AdrenoAstcEncoder? _adreno;
+    private static GlesAstcEncoder? _adreno;
     private TextView? _tvGpu;
 
     /// <summary>Encoder matrix behind the speed report (adb: --ez gpubench true).</summary>

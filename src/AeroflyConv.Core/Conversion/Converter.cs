@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using Af4.Tmb;
 using AeroflyConv.Core.Aerofly;
 using AeroflyConv.Core.Media;
@@ -86,8 +86,14 @@ public sealed class ConvertOptions
     public Codecs.AstcQuality AstcQuality { get; set; } = Codecs.AstcQuality.Standard;
 
     /// <summary>
-    /// Which ASTC encoder to use: <c>auto</c> (GPU when the device is a Snapdragon/Adreno
-    /// and the kernel passes its self-check, otherwise CPU), <c>cpu</c> or <c>gpu</c>.
+    /// LZHAM effort: 0 = reference-quality search, 1 = fast (default for textures), 2 = turbo.
+    /// Only the match search changes, so every level still writes a normal LZHAM stream.
+    /// </summary>
+    public int LzhamLevel { get; set; } = 1;
+
+    /// <summary>
+    /// Which ASTC encoder to use: <c>auto</c> (GPU whenever an installed backend passes its
+    /// start-up self-check, on any vendor, otherwise CPU), <c>cpu</c> or <c>gpu</c>.
     /// </summary>
     public Codecs.AstcBackend AstcBackend { get; set; } = Codecs.AstcBackend.Auto;
 
@@ -647,7 +653,7 @@ public static class Converter
 
         log?.Invoke($"Encoding {format} ...");
         TtxFile.EncodeResult result = TtxFile.Encode(rgba, w, h, format, options.Flip,
-            options.CompressTtx, log, options.AstcQuality);
+            options.CompressTtx, log, options.AstcQuality, options.LzhamLevel);
         File.WriteAllBytes(output, result.Data);
         string summary = $"{result.Format} {result.Width}x{result.Height} mips={result.Mips} " +
                          $"{result.Data.Length:N0} bytes";
@@ -714,7 +720,7 @@ public static class Converter
             h = nh;
         }
         TtcFile.EncodeResult result = TtcFile.Encode(rgba, w, h, options.TtcFormat, options.Flip,
-            options.TtcMipmaps, options.TtcZoom, input);
+            options.TtcMipmaps, options.TtcZoom, input, lzhamLevel: options.LzhamLevel);
         File.WriteAllBytes(output, result.Data);
         return $"{result.Format} {result.Width}x{result.Height} mips={result.Mips} extra={result.Extra} " +
                $"{result.Data.Length:N0} bytes";
@@ -783,7 +789,7 @@ public static class Converter
 
         log?.Invoke($"Encoding {format} ...");
         TtxFile.EncodeResult result = TtxFile.Encode(rgba, w, h, format, options.Flip,
-            options.CompressTtx, log, options.AstcQuality);
+            options.CompressTtx, log, options.AstcQuality, options.LzhamLevel);
         File.WriteAllBytes(output, result.Data);
         string summary = $"{texture.Format} -> {result.Format} {result.Width}x{result.Height} " +
                          $"mips={result.Mips} {result.Data.Length:N0} bytes";
@@ -883,7 +889,8 @@ public static class Converter
                 if (format == TextureFormats.AutoDxt)
                     format = HasAlpha(rgba, width, height) ? "type_rgba_s3tc_dxt5" : "type_rgb_s3tc_dxt1";
                 format = TextureFormats.Canonical(format);
-                TtxFile.EncodeResult encoded = TtxFile.Encode(rgba, width, height, format, flip: false, compress: options.CompressTtx);
+                TtxFile.EncodeResult encoded = TtxFile.Encode(rgba, width, height, format, flip: false,
+            compress: options.CompressTtx, lzhamLevel: options.LzhamLevel);
                 string target = Path.Combine(textureFolder, texture.Name + ".ttx");
                 if (File.Exists(target)) log?.Invoke($"overwriting existing texture {texture.Name}.ttx");
                 File.WriteAllBytes(target, encoded.Data);

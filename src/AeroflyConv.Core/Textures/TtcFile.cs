@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 using System.IO.Compression;
 using AeroflyConv.Core.Codecs;
 using AeroflyConv.Core.Tm;
@@ -231,7 +231,7 @@ public static class TtcFile
     /// <summary>Encodes RGBA8 into a native TTC (tmcompress/LZHAM payload, full mip chain by default).</summary>
     public static EncodeResult Encode(byte[] rgba, int width, int height, string format,
         bool flip = true, bool mipmaps = true, int? extra = null, string? sourcePath = null,
-        bool lzham = true)
+        bool lzham = true, int lzhamLevel = 1)
     {
         string fmt = NormalizeFormat(format);
         if (flip) rgba = MipChain.FlipVertical(rgba, width, height);
@@ -353,13 +353,13 @@ public static class TtcFile
     }
 
     public static byte[] Build(bool zipPayload, byte[] pixels, int width, int height, int mips,
-        string format, int extra, uint preview, bool lzhamPayload = false)
+        string format, int extra, uint preview, bool lzhamPayload = false, int lzhamLevel = 1)
     {
         byte[] body;
         if (lzhamPayload)
         {
             // The game's own scenery tiles use the tmcompress container (LZHAM), not zlib.
-            body = TmCompress.Compress(pixels);
+            body = TmCompress.Compress(pixels, lzhamLevel);
         }
         else if (zipPayload)
         {

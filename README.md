@@ -30,7 +30,7 @@ It is a from-scratch reimplementation of [AeroflyFS-Native-Converter](https://gi
 
 | Stage | Original (Python) | Horizon Converter |
 | --- | --- | --- |
-| LZHAM | `wasmtime` + `pylzham` | pure C# port: **99 MB/s decode, 5–7 MB/s encode**, 8.61× ratio (official 9.15×) |
+| LZHAM | `wasmtime` + `pylzham` | pure C# port: **99 MB/s decode, 5–22 MB/s encode** (effort dependent), 5.5–8.6× ratio (official 9.15×) |
 | Texture decode | `texture2ddecoder` + per-pixel Python | managed SIMD BC1/2/3/4/5, ETC1/2, ASTC |
 | Texture encode | per-block Python | SIMD block encoders (BC1 40.9 dB vs 38.0 dB naive) |
 | PNG writing | Pillow | own encoder, per-row adaptive filters + .NET zlib |

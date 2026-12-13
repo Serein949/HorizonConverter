@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 using AeroflyConv.Core.Codecs;
 using AeroflyConv.Core.Tm;
 
@@ -267,7 +267,7 @@ public static class TtxFile
     /// </summary>
     public static EncodeResult Encode(byte[] rgba, int width, int height, string format, bool flip = false,
         bool compress = true, Action<string>? status = null,
-        Codecs.AstcQuality astcQuality = Codecs.AstcQuality.Standard)
+        Codecs.AstcQuality astcQuality = Codecs.AstcQuality.Standard, int lzhamLevel = 1)
     {
         format = TextureFormats.Canonical(format);
 
@@ -319,7 +319,7 @@ public static class TtxFile
         {
             status?.Invoke($"Compressing ({mips} mips, LZHAM) ...");
             ReadOnlySpan<byte> inner = plain.AsSpan(TmFormats.ChunkHeaderSize);
-            byte[] blob = TmCompress.Compress(inner);
+            byte[] blob = TmCompress.Compress(inner, lzhamLevel);
             data = BuildCompressedContainer(inner, blob);
         }
         else
