@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Af4.Tm.Core/Af4.Tm.Core.csproj" />
+    <Project Path="src/Af4.Tmb.Core/Af4.Tmb.Core.csproj" />
     <Project Path="src/AeroflyConv.Cli/AeroflyConv.Cli.csproj" />
     <Project Path="src/AeroflyConv.Core/AeroflyConv.Core.csproj" />
     <Project Path="src/AeroflyConv.Gpu/AeroflyConv.Gpu.csproj" />

@@ -5,8 +5,9 @@ algorithms, reference implementations of published formats). The list below reco
 obligations for each. **Keep this file and the full licence texts in `docs/licenses/` when you
 publish or redistribute the project.**
 
-Horizon Converter itself is proprietary (see LICENSE and EULA.md). The licences below apply to the
-listed components only and are not affected by the proprietary licence of the application.
+Horizon Converter itself is source-available under the PolyForm Perimeter License 1.0.0 (see
+LICENSE). The licences below apply to the listed components only and are not affected by the
+licence of the application.
 
 ---
 

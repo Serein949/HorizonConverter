@@ -51,7 +51,7 @@ internal sealed class AboutForm : Form
         };
         var licence = new Label
         {
-            Text = $"Proprietary licence \u00b7 agreement {Terms.Version} \u00b7 third-party notices in THIRD-PARTY-NOTICES.md",
+            Text = $"PolyForm Perimeter 1.0.0 \u00b7 notice {Terms.Version} \u00b7 third-party notices in THIRD-PARTY-NOTICES.md",
             ForeColor = Theme.TextDim,
             AutoSize = false,
             Size = new Size(410, 36),

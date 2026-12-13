@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -19,8 +19,8 @@
     <!-- The TM container layer (tm tree / LZHAM / id tables) and the .tmb scene model live in the
          shared af4-tmb projects: one implementation for the converter, the inspection tools and
          the editor work. -->
-    <ProjectReference Include="..\..\..\af4-tmb\src\Af4.Tm.Core\Af4.Tm.Core.csproj" />
-    <ProjectReference Include="..\..\..\af4-tmb\src\Af4.Tmb.Core\Af4.Tmb.Core.csproj" />
+    <ProjectReference Include="..\Af4.Tm.Core\Af4.Tm.Core.csproj" />
+    <ProjectReference Include="..\Af4.Tmb.Core\Af4.Tmb.Core.csproj" />
   </ItemGroup>
 
 </Project>
