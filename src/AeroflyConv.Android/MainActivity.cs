@@ -119,6 +119,7 @@ public class MainActivity : Activity
     private Uri? _outputTree;
     private bool _busy;
     private bool _termsAccepted = true;
+    private static AeroflyConv.Core.Codecs.AstcBackend _backendMode = AeroflyConv.Core.Codecs.AstcBackend.Auto;
     private CancellationTokenSource? _cts;
 
     private sealed record Picked(string LocalPath, string DisplayName)
@@ -171,6 +172,12 @@ public class MainActivity : Activity
         var adreno = _adreno;
         adreno.Probe();
         AstcGpuEncoder.Install(adreno);
+        if (Intent?.GetStringExtra("astcbackend") is { } backendName &&
+            AeroflyConv.Core.Codecs.AstcBackendNames.TryParse(backendName, out var backendMode))
+        {
+            _backendMode = backendMode;
+            AstcGpuEncoder.Mode = backendMode;
+        }
         Log($"[gpu] {GpuEnvironment.Describe()} · ASTC: {AstcGpuEncoder.Status}");
         if (Intent?.GetBooleanExtra("gpubench", false) == true)
             Task.Run(() => RunGpuBench());
@@ -517,6 +524,7 @@ public class MainActivity : Activity
         {
             options.TtxFormat = TTXFormats[_formats.SelectedIndex];
             options.AstcQuality = (AstcQuality)_qualities.SelectedIndex;
+            options.AstcBackend = _backendMode;
         }
         else if (mode == 7)
         {

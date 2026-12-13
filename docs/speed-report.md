@@ -152,3 +152,40 @@ Reading the numbers:
 * On this machine GDI+ and the GPU driver cannot share a process: the CLI now decodes PNG with the
   managed decoder (`PngReader`), which is byte-identical to GDI+ on every sample tested. The GUI still
   runs the CPU encoder at startup for the same reason.
+## Adreno 740 (Snapdragon 8 Gen 2, vivo V2304A)
+
+Measured on a retail device (`SM8550 · Adreno740v2`, Android 16) with the release APK.
+Encoder-only numbers come from the in-app `gpubench` matrix, end-to-end numbers from an
+`autorun` conversion of the same PNG (decode + mip chain + ASTC + LZHAM).
+
+### ASTC encoding only
+
+| Image | Quality | CPU | GPU | Speed-up |
+| --- | --- | --- | --- | --- |
+| 1024² | fast | 2 800 ms | 74 ms | 38× |
+| 1024² | standard | 4 611 ms | 66 ms | 70× |
+| 1024² | high | 12 453 ms | 108 ms | 115× |
+| 2048² | fast | 7 704 ms | 325 ms | 24× |
+| 2048² | standard | 15 134 ms | 358 ms | 42× |
+| 2048² | high | 43 365 ms | 358 ms | 121× |
+| 4096² | fast | 31 235 ms | 1 336 ms | 23× |
+
+GPU throughput is flat at ~50 MB/s (12.5 MPix/s) and independent of quality, because the kernel
+runs one fixed single-partition CEM8 search; the CPU tiers differ in how many candidates they refine.
+PSNR against the CPU blocks: 42.5 dB at 1024².
+
+### Whole conversion (ASTC 6x6 + LZHAM, standard unless noted)
+
+| Image | CPU | GPU | Speed-up |
+| --- | --- | --- | --- |
+| 1024² | 3.87 s | 2.19 s | 1.8× |
+| 2048² | 11.64 s | 4.69 s | 2.5× |
+| 4096² | 34.5 s | 14.1 s | 2.4× |
+| 4096² fast | 23.0 s | 10.0 s | 2.3× |
+
+The whole-file speed-up is much smaller than the encoder speed-up because the encoder is no longer
+the bottleneck: at 4096² the ASTC step drops from ~31 s to ~1.3 s, but LZHAM still needs ~9–10 s
+and the GPU result has to be compressed on the CPU like any other payload.
+
+Next steps that would move the whole-file number: multi-threaded LZHAM matching, a faster LZHAM
+preset, or skipping LZHAM when the game accepts uncompressed TTX.
