@@ -18,3 +18,7 @@ keys/
 
 # publish scratch
 build/
+
+# python scratch
+__pycache__/
+*.pyc
