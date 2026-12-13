@@ -1,3 +1,54 @@
+# Changelog
+
+## 1.2
+
+Everything below is in addition to 1.1; the 1.1 sections are kept further down.
+
+### New formats and containers
+
+* **Scenery tiles**: the game's `scenery\images\us\*.ttc` tiles (`0x12345672` marker, tmcompress/BC1)
+  are readable now and the converter writes the same layout back, so a replaced tile keeps loading.
+  The v2 container used by the world basemap and every downloaded mobile tile (`0x12345671`) is
+  detected and reported instead of being mis-decoded.
+* **TTC payload is tmcompress (LZHAM)** like the shipped tiles instead of zlib.
+* **Preview packing** (`png2preview`, GUI *Preview → TTX*): a rendered preview PNG becomes the
+  `preview.ttx` (2048², 12 mips) + `preview_small.ttx` (256², 9 mips) pair the livery picker shows,
+  byte-compatible with the layout the Aircraft Converter writes.
+
+### GPU encoding
+
+* **Android**: ASTC is encoded on the GPU through a GLES 3.1 compute kernel. Any vendor works
+  (Adreno, Mali, Xclipse, ...): the kernel is self-checked against our own decoder at start-up, the
+  GPU name comes from `GL_RENDERER`, and a driver that fails the check falls back to the CPU for the
+  rest of the process. A badge next to the title shows `GPU 加速` / `CPU 编码`.
+  Measured on Adreno 740 (Snapdragon 8 Gen 2): encoder 23–121× faster, whole file 2.3–2.5×
+  (LZHAM is the remaining bottleneck). See `docs/speed-report.md`.
+* **Desktop**: OpenCL ASTC backend (`--astc-backend auto|cpu|gpu`), same self-check and fallback.
+* The desktop build no longer needs GDI+ for PNG input: a managed PNG decoder replaces it, which also
+  avoids the GDI+/GPU driver conflict that crashed the process.
+
+### Speed
+
+* **LZHAM effort levels** (`--lzham fast|normal|turbo`, `fast` is the default). Only the match search
+  changes, so every level writes a normal LZHAM stream: ASTC 4096² compresses in 1.35 s instead of
+  4.5 s (+2% size), DXT5 4096² in 0.75 s instead of 3.1 s (+5% size).
+* ETC2 and BC1/BC3 block encoding run in parallel (bit-identical output).
+* ASTC standard/high search trimmed (4 / 10 candidate grids): 42% / 33% faster for ≤0.1 dB.
+
+### Interface
+
+* **Target platform** selector (Aerofly FS 4 / Aerofly FS Global) replaces the guessing `auto`
+  format entry; each platform only lists the formats it can actually load.
+* GUI: per-file status rows with sizes and error tips, timestamped colour-coded log with an
+  errors-only filter, whole-window drag & drop with an overlay, keyboard shortcuts, persisted
+  settings, About dialog, and only the options the current mode uses.
+* Phone: UI back to Chinese, `Horizon 转换器`, per-file rows, log card with copy/clear.
+
+### Licensing
+
+* Proprietary licence (`LICENSE`, `EULA.md`) with a first-run agreement on desktop, phone and CLI
+  (`--accept-terms`). Version 1.0 and earlier stay MIT.
+
 ## 1.1 — faster LZHAM, GPU support beyond Adreno
 
 * LZHAM has effort levels now: `fast` (default for texture payloads), `normal` (the previous
