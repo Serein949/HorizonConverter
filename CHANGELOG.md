@@ -46,8 +46,8 @@ Everything below is in addition to 1.1; the 1.1 sections are kept further down.
 
 ### Licensing
 
-* Proprietary licence (`LICENSE`, `EULA.md`) with a first-run agreement on desktop, phone and CLI
-  (`--accept-terms`). Version 1.0 and earlier stay MIT.
+* Source-available under **PolyForm Perimeter 1.0.0** (`LICENSE`) with a first-run notice on desktop,
+  phone and CLI (`--accept-terms`). Version 1.0 and earlier stay MIT.
 
 ## 1.1 — faster LZHAM, GPU support beyond Adreno
 

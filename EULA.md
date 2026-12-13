@@ -39,5 +39,6 @@ game reinstall.
 ## 5. Versions before 1.2
 
 Releases up to and including 1.0 were published under the MIT licence and remain available under
-those terms. Releases 1.1 to 1.2 were published under an All Rights Reserved licence; if you
-received a copy under those terms, they continue to apply to that copy.
+those terms. Release 1.1 and the first 1.2 builds had an All Rights Reserved licence; if you
+received a copy under those terms, they continue to apply to that copy. Builds published after the
+switch to PolyForm Perimeter 1.0.0 are covered by that licence.

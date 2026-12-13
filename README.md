@@ -207,8 +207,9 @@ The repo ships self-check tools that compare against independent implementations
 Source-available under the [PolyForm Perimeter License 1.0.0](LICENSE): read, use, modify and
 share it for any purpose except providing a product that competes with it. The [usage
 notice](EULA.md) covers the name, third-party components and the file-rights reminder.
-Releases up to and including 1.0 were published under MIT and remain available under those terms;
-the 1.1 and 1.2 binaries were published All Rights Reserved.
+Releases up to and including 1.0 were published under MIT and remain available under those terms.
+1.1 and the first 1.2 builds shipped under an All Rights Reserved licence; from the switch
+onward, 1.2 and later are published under PolyForm Perimeter 1.0.0.
 
 The desktop app asks you to accept the agreement on first launch, the phone app shows the same
 dialog, and the CLI needs `--accept-terms` (or `HORIZON_ACCEPT_TERMS=1`) before it converts
