@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -382,6 +382,7 @@ internal sealed partial class MainForm : Form
             BackColor = Color.Transparent,
         };
         _outDirButton.Width = 236;
+
         _outDirButton.Height = 30;
         _outDirButton.Margin = new Padding(0, 3, 6, 0);
         _outDirButton.Font = Theme.FontSmall;
@@ -1034,6 +1035,8 @@ internal sealed partial class MainForm : Form
                     if (message.Contains("WARNING", StringComparison.Ordinal) ||
                         message.Contains("resizing", StringComparison.Ordinal) ||
                         message.Contains("existing texture format", StringComparison.Ordinal) ||
+                        message.Contains("slot format", StringComparison.Ordinal) ||
+                        message.Contains("slot uses", StringComparison.Ordinal) ||
                         message.StartsWith("note:", StringComparison.Ordinal))
                     {
                         AppendLog("    " + message, warn: message.Contains("WARNING", StringComparison.Ordinal));
