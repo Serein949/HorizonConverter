@@ -1,4 +1,21 @@
-﻿# Changelog
+# Changelog
+
+## 1.2.5
+
+### Speed
+
+- **ASTC: content-adaptive search.** Opaque (RGB) blocks now measure their own mean
+  absolute deviation and, when they are flat or gently varying, look at fewer refine
+  candidates / iterations instead of the full shortlist. Busy blocks and blocks with
+  alpha keep the original budget, so the alpha channel quality is unchanged
+  (`AstcEncCheck`: photo 29.07 dB, gradient 35.04 dB, alpha 47.94 dB before and after;
+  real fixtures within 0.01–0.02 dB).
+- **LZHAM: automatic effort by payload size.** The default `--lzham` effort is now
+  `auto`: `fast` for payloads up to 8 MiB and `turbo` above that (compression ratio
+  drops only ~3 %, encode time roughly halves on large textures). Explicit
+  `--lzham fast | normal | turbo` still wins. GUI and CLI share the default; the GUI
+  has no LZHAM combo so it now uses `auto`.
+- CLI help updated (`--lzham auto`). 
 
 ## 1.2.4
 

@@ -1,4 +1,4 @@
-﻿namespace AeroflyConv.Core;
+namespace AeroflyConv.Core;
 
 /// <summary>Product naming and version shared by the CLI, the desktop app and the Android app.</summary>
 public static class ProductInfo
@@ -10,7 +10,7 @@ public static class ProductInfo
     public const string NameEn = "Horizon Converter";
 
     /// <summary>Numeric version (also stamped into the assemblies).</summary>
-    public const string Version = "1.2.4";
+    public const string Version = "1.2.5";
 
     /// <summary>"Horizon Converter" - single channel, no Alpha/Public split.</summary>
     public const string FullName = Name;

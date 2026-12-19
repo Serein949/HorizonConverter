@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using System.IO.Compression;
 using AeroflyConv.Core.Codecs;
 using AeroflyConv.Core.Tm;
@@ -359,7 +359,8 @@ public static class TtcFile
         if (lzhamPayload)
         {
             // The game's own scenery tiles use the tmcompress container (LZHAM), not zlib.
-            body = TmCompress.Compress(pixels, lzhamLevel);
+            int level = lzhamLevel < 0 ? (pixels.Length >= 8 * 1024 * 1024 ? 2 : 1) : lzhamLevel;
+        body = TmCompress.Compress(pixels, level);
         }
         else if (zipPayload)
         {

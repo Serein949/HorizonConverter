@@ -1,4 +1,4 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using AeroflyConv.Core.Codecs;
 using AeroflyConv.Core.Tm;
 
@@ -33,6 +33,8 @@ public sealed class DecodedTexture
 /// <summary>TTX texture container reader / decoder / encoder.</summary>
 public static class TtxFile
 {
+    // Payloads above this size default to the cheaper LZHAM effort level.
+    private const int AdaptiveThreshold = 8 * 1024 * 1024;
     /// <summary>Decompresses <c>compress_file=true</c> files; plain files pass through unchanged.</summary>
     public static byte[] Inflate(ReadOnlySpan<byte> raw) => TmCompress.InflateFile(TmFormats.Deobfuscate(raw));
 
@@ -319,7 +321,8 @@ public static class TtxFile
         {
             status?.Invoke($"Compressing ({mips} mips, LZHAM) ...");
             ReadOnlySpan<byte> inner = plain.AsSpan(TmFormats.ChunkHeaderSize);
-            byte[] blob = TmCompress.Compress(inner, lzhamLevel);
+            int level = lzhamLevel < 0 ? (inner.Length >= AdaptiveThreshold ? 2 : 1) : lzhamLevel;
+        byte[] blob = TmCompress.Compress(inner, level);
             data = BuildCompressedContainer(inner, blob);
         }
         else

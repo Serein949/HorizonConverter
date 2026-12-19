@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Af4.Tmb;
 using AeroflyConv.Core.Aerofly;
 using AeroflyConv.Core.Media;
@@ -89,7 +89,9 @@ public sealed class ConvertOptions
     /// LZHAM effort: 0 = reference-quality search, 1 = fast (default for textures), 2 = turbo.
     /// Only the match search changes, so every level still writes a normal LZHAM stream.
     /// </summary>
-    public int LzhamLevel { get; set; } = 1;
+    // -1 = automatic: fast for small payloads, turbo for payloads above
+    // the adaptive threshold (see TtxFile/TtcFile), explicit 0/1/2 wins.
+    public int LzhamLevel { get; set; } = -1;
 
     /// <summary>
     /// Which ASTC encoder to use: <c>auto</c> (GPU whenever an installed backend passes its

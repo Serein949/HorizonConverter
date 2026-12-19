@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace AeroflyConv.Cli;
 
@@ -102,7 +102,8 @@ internal static class CliText
                                   SteamLibrary game directory.
           --target <platform>     fs4 (PC: DXT5/DXT1) or fsg (mobile: ASTC 6x6/ETC2);
                                   sets the default format, --format still wins
-          --lzham <level>         LZHAM effort: fast (default) | normal | turbo.
+          --lzham <level>         LZHAM effort: auto (default: fast, turbo above 8 MiB) |
+                         fast | normal | turbo.
                                   Only the match search changes, so the output
                                   stays a normal LZHAM stream.
           -f, --format <fmt>      TTX target format (default dxt_auto):
@@ -183,7 +184,8 @@ internal static class CliText
                                   源目录只读时（例如 SteamLibrary 游戏目录）需要指定。
           --target <平台>         fs4（PC：DXT5/DXT1）或 fsg（手机：ASTC 6x6/ETC2）；
                                   设置默认格式，显式给出的 --format 仍然优先
-          --lzham <档位>          LZHAM 压缩力度：fast（默认）| normal | turbo。
+          --lzham <档位>          LZHAM 压缩力度：auto（默认：小图 fast，8 MiB 以上 turbo）|
+                         fast | normal | turbo。
                                   只改变匹配搜索，输出仍是标准 LZHAM 流。
           -f, --format <格式>     TTX 目标格式（默认 dxt_auto）：
                                   dxt_auto, dxt1, dxt5, type_rgba, type_r,

@@ -307,6 +307,34 @@ public static class AstcEncoder
             }
         }
 
+        // Content-adaptive effort: flat and gently varying blocks converge on
+        // the same optimum for almost every candidate, so searching the full
+        // shortlist only burns time. Busy blocks keep the full budget.
+        Settings effective = settings;
+        if (!constant && channels == 3)
+        {
+            int deviation = BlockDeviation(pixels, blockWidth * blockHeight, channels);
+            if (settings.RefineCount >= 8)
+            {
+                if (deviation <= 1)
+                    effective = new Settings(4, 1, 2);
+            }
+            else if (settings.Iterations <= 1)
+            {
+                if (deviation <= 6)
+                    effective = new Settings(1, 1, 1);
+                else if (deviation <= 16)
+                    effective = new Settings(2, 1, 1);
+            }
+            else
+            {
+                if (deviation <= 3)
+                    effective = new Settings(2, 1, 1);
+                else if (deviation <= 8)
+                    effective = new Settings(2, 2, 1);
+            }
+        }
+
         Span<byte> block = stackalloc byte[16];
         Span<byte> bestBlock = stackalloc byte[16];
 
@@ -324,7 +352,7 @@ public static class AstcEncoder
             for (int c = 0; c < configCount; c++)
                 scores[c] = EvaluateConfig(pixels, blockWidth, blockHeight, channels, configs[c]);
 
-            int refineCount = Math.Min(settings.RefineCount, configCount);
+            int refineCount = Math.Min(effective.RefineCount, configCount);
             long bestError = long.MaxValue;
             for (int pick = 0; pick < refineCount; pick++)
             {
@@ -346,7 +374,7 @@ public static class AstcEncoder
                     blockHeight,
                     channels,
                     configs[bestIndex],
-                    settings,
+                    effective,
                     block);
                 if (error < bestError)
                 {
@@ -370,6 +398,31 @@ public static class AstcEncoder
         }
 
         block.CopyTo(destination);
+    }
+
+    /// <summary>
+    /// Mean absolute deviation of the block's colour channels from their own
+    /// mean: 0 for a flat block, up to 255 for pure noise. Used to scale the
+    /// search effort to how hard the block actually is.
+    /// </summary>
+    private static int BlockDeviation(ReadOnlySpan<byte> pixels, int pixelCount, int channels)
+    {
+        int total = 0;
+        for (int ch = 0; ch < channels; ch++)
+        {
+            int sum = 0;
+            for (int p = 0; p < pixelCount; p++)
+                sum += pixels[p * 4 + ch];
+            int mean = sum / pixelCount;
+            int dev = 0;
+            for (int p = 0; p < pixelCount; p++)
+            {
+                int d = pixels[p * 4 + ch] - mean;
+                dev += d < 0 ? -d : d;
+            }
+            total += dev / pixelCount;
+        }
+        return total / channels;
     }
 
     // ------------------------------------------------------- configuration set

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using AeroflyConv.Core;
 using AeroflyConv.Core.Conversion;
@@ -151,6 +151,11 @@ internal static class Program
                 case "--lzham":
                 {
                     string text = RequireArg(args, ref i, arg).ToLowerInvariant();
+                    if (text == "auto")
+                    {
+                        options.LzhamLevel = -1;
+                        break;
+                    }
                     options.LzhamLevel = text switch
                     {
                         "normal" or "0" or "best" => 0,
