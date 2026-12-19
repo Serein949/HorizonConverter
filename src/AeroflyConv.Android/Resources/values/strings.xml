@@ -1,4 +1,27 @@
 <resources>
-    <string name="app_name">Horizon 转换器</string>
-    <string name="app_text">Horizon 转换器</string>
+    <string name="app_name">Horizon Converter</string>
+    <string name="section_files">Files</string>
+    <string name="files_empty">No files yet\nAdd .ttx / .png / .jpg / .bmp / .mp3 / .ogg / .wav</string>
+    <string name="add_files">Add files</string>
+    <string name="add_folder">Folder</string>
+    <string name="clear">Clear</string>
+    <string name="section_output">Output</string>
+    <string name="change">Change</string>
+    <string name="section_options">Options</string>
+    <string name="format">Format</string>
+    <string name="texture_size">Texture size</string>
+    <string name="quality">Encoding quality</string>
+    <string name="quality_hint">ASTC only: Fast is quicker, High is closer to the original.</string>
+    <string name="flip">Flip vertically</string>
+    <string name="flip_hint">Aerofly stores texture rows bottom-up</string>
+    <string name="compress">Compress TTX (LZHAM)</string>
+    <string name="compress_hint">Same container the game ships</string>
+    <string name="ttc_mipmaps">TTC mipmaps</string>
+    <string name="convert">Convert</string>
+    <string name="ready">Ready</string>
+    <string name="open">Open</string>
+    <string name="share">Share</string>
+    <string name="section_log">Log</string>
+    <string name="copy">Copy</string>
+    <string name="app_text">Horizon Converter</string>
 </resources>

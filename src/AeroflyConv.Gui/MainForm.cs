@@ -1010,6 +1010,13 @@ internal sealed partial class MainForm : Form
         _cts = new CancellationTokenSource();
         _log.Clear();
         AppendLog(Loc.ModeLine(_pageTitle.Text, files.Count, options.MaxParallelism));
+        if (options.TtxFormat.Contains("astc", StringComparison.OrdinalIgnoreCase))
+        {
+            bool gpuAstc = AeroflyConv.Core.Codecs.AstcGpuEncoder.ShouldTryGpu;
+            AppendLog(Loc.AstcEncoderLine(gpuAstc, gpuAstc
+                ? AeroflyConv.Core.Codecs.AstcGpuEncoder.Status
+                : Loc.CpuOnlyEncoder));
+        }
         var sw = Stopwatch.StartNew();
         int failures = 0;
         int skipped = 0;
@@ -1048,14 +1055,20 @@ internal sealed partial class MainForm : Form
                 outcome => ((IProgress<ConversionOutcome>)progress).Report(outcome),
                 log: message =>
                 {
-                    if (message.Contains("WARNING", StringComparison.Ordinal) ||
+                    bool warn = message.Contains("WARNING", StringComparison.Ordinal) ||
+                                message.StartsWith("警告", StringComparison.Ordinal);
+                    if (warn ||
                         message.Contains("resizing", StringComparison.Ordinal) ||
+                        message.Contains("缩放", StringComparison.Ordinal) ||
                         message.Contains("existing texture format", StringComparison.Ordinal) ||
+                        message.Contains("沿用现有槽位格式", StringComparison.Ordinal) ||
                         message.Contains("slot format", StringComparison.Ordinal) ||
                         message.Contains("slot uses", StringComparison.Ordinal) ||
-                        message.StartsWith("note:", StringComparison.Ordinal))
+                        message.Contains("槽位格式为", StringComparison.Ordinal) ||
+                        message.StartsWith("note:", StringComparison.Ordinal) ||
+                        message.StartsWith("提示：", StringComparison.Ordinal))
                     {
-                        AppendLog("    " + message, warn: message.Contains("WARNING", StringComparison.Ordinal));
+                        AppendLog("    " + message, warn: warn);
                     }
                 },
                 _cts.Token));

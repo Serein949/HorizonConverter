@@ -315,7 +315,7 @@ public static class Converter
                 return new ConversionOutcome
                 {
                     Input = input, Output = "", Mode = mode, Ok = true,
-                    Summary = $"skipped: {mode} does not take {ext} (expected {string.Join(" ", accepted)})",
+                    Summary = EngineText.SkippedNotTaken(mode.ToString(), ext, string.Join(" ", accepted)),
                     Milliseconds = 0,
                 };
             }
@@ -375,7 +375,7 @@ public static class Converter
             return new ConversionOutcome
             {
                 Input = input, Output = output, Mode = mode, Ok = true,
-                Summary = "skipped (exists)", Milliseconds = 0,
+                Summary = EngineText.SkippedExists, Milliseconds = 0,
             };
         }
 
@@ -524,12 +524,12 @@ public static class Converter
 
     private static string TtxToPng(string input, string output, ConvertOptions options, Action<string>? log)
     {
-        log?.Invoke($"Reading {Path.GetFileName(input)} ...");
+        log?.Invoke(EngineText.Reading(Path.GetFileName(input)));
         DecodedTexture texture = TtxFile.Decode(File.ReadAllBytes(input), options.Flip);
         if (!texture.PowerOfTwo)
-            log?.Invoke(TmFormats.PowerOfTwoWarning(texture.Width, texture.Height));
+            log?.Invoke(EngineText.PowerOfTwoWarning(texture.Width, texture.Height));
         LogAlphaInfo(texture.Rgba, log);
-        log?.Invoke($"Writing PNG ({texture.Format} {texture.Width}x{texture.Height} mips={texture.Mips}) ...");
+        log?.Invoke(EngineText.WritingPng($"{texture.Format} {texture.Width}x{texture.Height} mips={texture.Mips}"));
         ImageIo.SavePng(output, texture.Rgba, texture.Width, texture.Height, texture.PngHasAlpha, options.PngQuality);
         return $"{texture.Format} {texture.Width}x{texture.Height} mips={texture.Mips}" +
                (texture.Compressed ? " (LZHAM)" : "");
@@ -558,8 +558,7 @@ public static class Converter
         for (int i = 3; i < rgba.Length; i += 4)
             if (rgba[i] == 0) transparent++;
         if (transparent == 0) return;
-        log.Invoke($"note: {transparent * 100.0 / pixels:0.0}% of the pixels are transparent (alpha=0); " +
-                   "viewers that ignore alpha show them as black");
+        log.Invoke(EngineText.AlphaNote(transparent * 100.0 / pixels));
     }
 
     private static string PngToPreview(string input, string output, ConvertOptions options, Action<string>? log)
@@ -578,13 +577,13 @@ public static class Converter
 
         File.WriteAllBytes(bigPath, big);
         File.WriteAllBytes(smallPath, small);
-        log?.Invoke($"preview {width}x{height} -> preview.ttx {big.Length:N0} B, preview_small.ttx {small.Length:N0} B");
+        log?.Invoke(EngineText.PreviewPacked(width, height, big.Length.ToString("N0"), small.Length.ToString("N0")));
         return $"preview {PreviewWriter.PreviewSize}^2 + {PreviewWriter.SmallSize}^2 ({big.Length:N0} + {small.Length:N0} B)";
     }
 
     private static string PngToTtx(string input, string output, ConvertOptions options, Action<string>? log)
     {
-        log?.Invoke($"Reading {Path.GetFileName(input)} ...");
+        log?.Invoke(EngineText.Reading(Path.GetFileName(input)));
         (byte[] rgba, int w, int h) = ImageIo.LoadRgba(input, options.TargetTextureSize ?? 0);
 
         // A texture slot expects a fixed size and GPU format. When we overwrite an existing .ttx,
@@ -622,7 +621,7 @@ public static class Converter
 
         if (targetW > 0 && (targetW != w || targetH != h))
         {
-            log?.Invoke($"resizing {w}x{h} -> {targetW}x{targetH}");
+            log?.Invoke(EngineText.Resizing(w, h, targetW, targetH));
             rgba = MipChain.Resample(rgba, w, h, targetW, targetH);
             w = targetW;
             h = targetH;
@@ -631,7 +630,7 @@ public static class Converter
         {
             int nw = MipChain.FloorPowerOfTwo(w);
             int nh = MipChain.FloorPowerOfTwo(h);
-            log?.Invoke($"{TmFormats.PowerOfTwoWarning(w, h)} - resizing to {nw}x{nh}");
+            log?.Invoke(EngineText.ResizingNotice(w, h, nw, nh));
             rgba = MipChain.Resample(rgba, w, h, nw, nh);
             w = nw;
             h = nh;
@@ -643,15 +642,14 @@ public static class Converter
             TextureFormats.Canonical(options.TtxFormat) != targetFormat &&
             options.TtxFormat != TextureFormats.AutoDxt)
         {
-            log?.Invoke($"using the existing slot format ({targetFormat})");
+            log?.Invoke(EngineText.ExistingSlotFormat(targetFormat));
         }
         else if (targetFormat is null && slotFormat is not null)
         {
-            log?.Invoke($"slot uses {slotFormat}, which this build can read but not write - " +
-                        $"writing {TextureFormats.Canonical(format)} instead");
+            log?.Invoke(EngineText.SlotReadOnly(slotFormat, TextureFormats.Canonical(format)));
         }
 
-        log?.Invoke($"Encoding {format} ...");
+        log?.Invoke(EngineText.Encoding(format));
         TtxFile.EncodeResult result = TtxFile.Encode(rgba, w, h, format, options.Flip,
             options.CompressTtx, log, options.AstcQuality, options.LzhamLevel);
         File.WriteAllBytes(output, result.Data);
@@ -666,7 +664,7 @@ public static class Converter
     }
     private static string TsbToWav(string input, string output, Action<string>? log)
     {
-        log?.Invoke($"Decoding {Path.GetFileName(input)} ...");
+        log?.Invoke(EngineText.Decoding(Path.GetFileName(input)));
         TsbSound sound = TsbFile.Parse(File.ReadAllBytes(input));
         File.WriteAllBytes(output, TsbFile.ToWav(sound));
         return $"{sound.Format} {sound.SampleRate:0} Hz {sound.Channels}ch {sound.Bits}-bit";
@@ -674,7 +672,7 @@ public static class Converter
 
     private static string WavToTsb(string input, string output, Action<string>? log)
     {
-        log?.Invoke($"Encoding {Path.GetFileName(input)} ...");
+        log?.Invoke(EngineText.Encoding(Path.GetFileName(input)));
         TsbSound sound = TsbFile.FromWav(File.ReadAllBytes(input));
         File.WriteAllBytes(output, TsbFile.Build(sound));
         return $"{sound.Format} {sound.SampleRate:0} Hz {sound.Frames} frames";
@@ -689,7 +687,7 @@ public static class Converter
 
     private static string TmToTxt(string input, string output, Action<string>? log)
     {
-        log?.Invoke($"Decoding {Path.GetFileName(input)} ...");
+        log?.Invoke(EngineText.Decoding(Path.GetFileName(input)));
         string text = TmTextDump.DumpText(File.ReadAllBytes(input), out int inflated, wrapFile: true);
         File.WriteAllText(output, text, new System.Text.UTF8Encoding(false));
         int placements = TmTextDump.CountXrefs(text);
@@ -698,23 +696,23 @@ public static class Converter
 
     private static string TtcToPng(string input, string output, ConvertOptions options, Action<string>? log)
     {
-        log?.Invoke($"Reading {Path.GetFileName(input)} ...");
+        log?.Invoke(EngineText.Reading(Path.GetFileName(input)));
         DecodedTexture texture = TtcFile.Decode(File.ReadAllBytes(input), options.Flip);
         LogAlphaInfo(texture.Rgba, log);
-        log?.Invoke($"Writing PNG ({texture.Format} {texture.Width}x{texture.Height}) ...");
+        log?.Invoke(EngineText.WritingPng($"{texture.Format} {texture.Width}x{texture.Height}"));
         ImageIo.SavePng(output, texture.Rgba, texture.Width, texture.Height, withAlpha: true, options.PngQuality);
         return $"{texture.Format} {texture.Width}x{texture.Height} mips={texture.Mips}";
     }
 
     private static string PngToTtc(string input, string output, ConvertOptions options, Action<string>? log)
     {
-        log?.Invoke($"Reading {Path.GetFileName(input)} ...");
+        log?.Invoke(EngineText.Reading(Path.GetFileName(input)));
         (byte[] rgba, int w, int h) = ImageIo.LoadRgba(input);
         if (!TmFormats.IsPowerOfTwo(w) || !TmFormats.IsPowerOfTwo(h))
         {
             int nw = MipChain.FloorPowerOfTwo(w);
             int nh = MipChain.FloorPowerOfTwo(h);
-            log?.Invoke($"{TmFormats.PowerOfTwoWarning(w, h)} - resizing to {nw}x{nh}");
+            log?.Invoke(EngineText.ResizingNotice(w, h, nw, nh));
             rgba = MipChain.Resample(rgba, w, h, nw, nh);
             w = nw;
             h = nh;
@@ -756,7 +754,7 @@ public static class Converter
     /// </summary>
     private static string TtxToTtx(string input, string output, ConvertOptions options, Action<string>? log)
     {
-        log?.Invoke($"Reading {Path.GetFileName(input)} ...");
+        log?.Invoke(EngineText.Reading(Path.GetFileName(input)));
         DecodedTexture texture = TtxFile.Decode(File.ReadAllBytes(input), options.Flip);
 
         int w = texture.Width, h = texture.Height;
@@ -767,7 +765,7 @@ public static class Converter
             (int tw, int th) = FitSize(w, h, forced);
             if (tw != w || th != h)
             {
-                log?.Invoke($"resizing {w}x{h} -> {tw}x{th}");
+                log?.Invoke(EngineText.Resizing(w, h, tw, th));
                 rgba = MipChain.Resample(rgba, w, h, tw, th);
                 w = tw;
                 h = th;
@@ -777,7 +775,7 @@ public static class Converter
         {
             int nw = MipChain.FloorPowerOfTwo(w);
             int nh = MipChain.FloorPowerOfTwo(h);
-            log?.Invoke($"{TmFormats.PowerOfTwoWarning(w, h)} - resizing to {nw}x{nh}");
+            log?.Invoke(EngineText.ResizingNotice(w, h, nw, nh));
             rgba = MipChain.Resample(rgba, w, h, nw, nh);
             w = nw;
             h = nh;
@@ -787,7 +785,7 @@ public static class Converter
         if (format == TextureFormats.AutoDxt)
             format = HasAlpha(rgba, w, h) ? "type_rgba_s3tc_dxt5" : "type_rgb_s3tc_dxt1";
 
-        log?.Invoke($"Encoding {format} ...");
+        log?.Invoke(EngineText.Encoding(format));
         TtxFile.EncodeResult result = TtxFile.Encode(rgba, w, h, format, options.Flip,
             options.CompressTtx, log, options.AstcQuality, options.LzhamLevel);
         File.WriteAllBytes(output, result.Data);
@@ -808,7 +806,7 @@ public static class Converter
     /// </summary>
     private static string TmbToObj(string input, string output, ConvertOptions options, Action<string>? log)
     {
-        log?.Invoke($"Reading {Path.GetFileName(input)} ...");
+        log?.Invoke(EngineText.Reading(Path.GetFileName(input)));
         TmbScene scene = TmbReader.Load(input);
         if (scene.Geometries.Count == 0)
             throw new AeroflyFormatException("no geometry in this file (is it a .tmb scene?)");
@@ -841,7 +839,7 @@ public static class Converter
                 "--texture-subdir cannot produce a loadable model: the engine only looks for .ttx " +
                 "next to the .tmb and silently drops the parts whose textures it cannot find");
 
-        log?.Invoke($"Reading {Path.GetFileName(input)} ...");
+        log?.Invoke(EngineText.Reading(Path.GetFileName(input)));
         var importOptions = new ModelImportOptions
         {
             FlipV = options.ModelImportFlipV,
@@ -861,7 +859,7 @@ public static class Converter
             throw new AeroflyFormatException($"no triangle geometry found in {Path.GetFileName(input)}");
 
         foreach (string warning in imported.Warnings)
-            log?.Invoke($"warning: {warning}");
+            log?.Invoke(EngineText.Warning(warning));
 
         foreach (var duplicate in imported.Scene.Geometries
                      .GroupBy(g => g.Name, StringComparer.Ordinal)
@@ -892,10 +890,10 @@ public static class Converter
                 TtxFile.EncodeResult encoded = TtxFile.Encode(rgba, width, height, format, flip: false,
             compress: options.CompressTtx, lzhamLevel: options.LzhamLevel);
                 string target = Path.Combine(textureFolder, texture.Name + ".ttx");
-                if (File.Exists(target)) log?.Invoke($"overwriting existing texture {texture.Name}.ttx");
+                if (File.Exists(target)) log?.Invoke(EngineText.OverwritingTexture(texture.Name));
                 File.WriteAllBytes(target, encoded.Data);
                 textures++;
-                log?.Invoke($"texture {texture.Name}: {width}x{height} {encoded.Format} {encoded.Data.Length:N0} bytes");
+                log?.Invoke(EngineText.TextureEncoded(texture.Name, $"{width}x{height} {encoded.Format} {encoded.Data.Length:N0} bytes"));
             }
         }
 

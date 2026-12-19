@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using AeroflyConv.Core;
@@ -10,6 +10,7 @@ internal static class Program
     private static readonly string TracePath = Path.Combine(AppContext.BaseDirectory, "shot_trace.txt");
     private static readonly string ErrorLogPath = Path.Combine(AppContext.BaseDirectory, "AeroflyConv-error.log");
     private static bool _trace;
+    private static GpuWorkerEncoder? _gpuWorker;
 
     [STAThread]
     private static void Main(string[] args)
@@ -24,6 +25,14 @@ internal static class Program
             args = StripLanguageSwitch(args);
             AeroflyConv.Desktop.DesktopImageDecoder.Install();
             AeroflyConv.Core.Media.ImageIo.PreferManagedPng = true;
+            AeroflyConv.Core.EngineText.Chinese = Ui.Loc.Chinese;
+
+            // Desktop GPU acceleration: WinForms loads GDI+, which crashes every OpenCL ICD inside this
+            // process, so the OpenCL ASTC encoder lives in the console executable and runs as a hidden
+            // worker. Missing worker or no OpenCL device simply leaves the CPU encoder in place.
+            try { _gpuWorker = GpuWorkerEncoder.TryInstall(out _); }
+            catch (Exception) { _gpuWorker = null; }
+
 
             try
             {

@@ -1,5 +1,33 @@
 ﻿# Changelog
 
+## 1.2.4
+
+### Interface
+
+* **Every part of the desktop tool now speaks both languages.**
+  * The engine's per-file notes (decoding, encoding, resizing, power-of-two warning, slot-format
+    note, alpha hint) follow the GUI language instead of always being English.
+  * The CLI gains `--lang zh|en` (also `--lang=zh`), honours `HORIZON_LANG`, and otherwise follows
+    the OS UI language. Its help text, option errors, licence notice, per-file errors and the final
+    summary line are all translated.
+* **The Android app follows the phone language.** Chinese phones show Chinese, every other
+  language English. The layout moved into string resources (`values/` English default,
+  `values-zh/` Chinese); every status line, toast, dialog button, log message and the licence
+  dialog pick the active language at runtime.
+
+### GPU
+
+* **The desktop GUI now uses OpenCL for ASTC encoding.** Loading OpenCL inside a WinForms process
+  crashes some GPU drivers, so the GUI starts `HorizonConverter.Cli.exe --astc-gpu-worker` as a
+  hidden helper (found next to the GUI, in the sibling `cli` folder, or via `HORIZON_GPU_WORKER`)
+  and streams RGBA / ASTC blocks over stdio. If the helper or an OpenCL device is missing or
+  breaks, encoding silently falls back to the CPU.
+* The GUI log names the encoder and the device (`ASTC encoder: OpenCL GPU (NVIDIA GeForce RTX 3060
+  Laptop GPU)` or `ASTC encoder: CPU (no usable OpenCL GPU)`). `--astc-backend cpu` forces the CPU
+  in the CLI; `HORIZON_GUI_GPU=0` disables the GUI helper for troubleshooting.
+* Desktop GPU encoding needs the CLI executable beside the GUI; the CLI now also accepts
+  `--lang`.
+
 ## 1.2.3
 
 ### Interface

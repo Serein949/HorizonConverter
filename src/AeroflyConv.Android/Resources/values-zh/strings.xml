@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Horizon 转换器</string>
+    <string name="section_files">文件</string>
+    <string name="files_empty">还没有文件\n添加 .ttx / .png / .jpg / .bmp / .mp3 / .ogg / .wav</string>
+    <string name="add_files">添加文件</string>
+    <string name="add_folder">文件夹</string>
+    <string name="clear">清空</string>
+    <string name="section_output">输出</string>
+    <string name="change">更改</string>
+    <string name="section_options">选项</string>
+    <string name="format">格式</string>
+    <string name="texture_size">贴图尺寸</string>
+    <string name="quality">编码质量</string>
+    <string name="quality_hint">仅对 ASTC 生效：快速更快，高质量更接近原图。</string>
+    <string name="flip">垂直翻转</string>
+    <string name="flip_hint">Aerofly 贴图行序自下而上</string>
+    <string name="compress">压缩 TTX（LZHAM）</string>
+    <string name="compress_hint">与游戏内文件相同的容器</string>
+    <string name="ttc_mipmaps">TTC 多级贴图</string>
+    <string name="convert">开始转换</string>
+    <string name="ready">就绪</string>
+    <string name="open">打开</string>
+    <string name="share">分享</string>
+    <string name="section_log">日志</string>
+    <string name="copy">复制</string>
+    <string name="app_text">Horizon 转换器</string>
+</resources>

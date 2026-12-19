@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 
 namespace AeroflyConv.Gui.Ui;
 
@@ -230,6 +230,12 @@ internal static class Loc
     public static string FailureHeader(int n) => Chinese ? $"\u2500\u2500 {n} 个文件失败 \u2500\u2500" : $"\u2500\u2500 {n} file(s) failed \u2500\u2500";
     public static string ModeLine(string mode, int files, int threads) =>
         Chinese ? $"模式：{mode}    文件：{files}    线程：{threads}" : $"Mode: {mode}    files: {files}    threads: {threads}";
+
+    public static readonly string CpuOnlyEncoder = "";
+
+    public static string AstcEncoderLine(bool gpu, string status) => !gpu
+        ? (Chinese ? "ASTC 编码器：CPU（没有可用的 OpenCL GPU）" : "ASTC encoder: CPU (no usable OpenCL GPU)")
+        : (Chinese ? $"ASTC 编码器：{status}" : $"ASTC encoder: {status}");
     public static string AllDone(int total, double seconds) =>
         Chinese ? $"{total}/{total} 完成  \u00b7  {seconds:0.00} 秒" : $"{total}/{total} done  \u00b7  {seconds:0.00} s";
     public static string DoneWithFailures(int ok, int total, int failures, double seconds) =>

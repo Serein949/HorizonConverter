@@ -7,9 +7,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationId>com.horizonconverter.app</ApplicationId>
-    <ApplicationVersion>14</ApplicationVersion>
-    <ApplicationDisplayVersion>1.2.3</ApplicationDisplayVersion>
-    <Version>1.2.3</Version>
+    <ApplicationVersion>15</ApplicationVersion>
+    <ApplicationDisplayVersion>1.2.4</ApplicationDisplayVersion>
+    <Version>1.2.4</Version>
     <Product>Horizon Converter</Product>
     <AssemblyName>HorizonConverter.Android</AssemblyName>
     <RootNamespace>AeroflyConv.Android</RootNamespace>

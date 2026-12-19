@@ -63,12 +63,17 @@ Fourteen modes in the sidebar; drag & drop files or whole folders. Pick the plat
 
 Keyboard: `Ctrl+O` add files, `Ctrl+Enter` convert, `Del` clear, `Ctrl+Shift+O` open the output folder.
 
+**Language.** The GUI, the CLI and the Android app follow the system language: a Chinese display language gives Chinese, everything else English. Override in the GUI or CLI with `--lang zh|en` (or the `HORIZON_LANG` environment variable).
+
+**ASTC on the desktop.** The GUI runs the OpenCL ASTC encoder in a hidden console helper: `HorizonConverter.Cli.exe` in the same folder, in the sibling `cli` folder, or set `HORIZON_GPU_WORKER` to its path. Some GPU drivers crash when OpenCL is loaded into a WinForms process, hence the separate process. When the helper or an OpenCL device is missing, encoding falls back to the CPU by itself; the log names the encoder in use (`ASTC encoder: ...`).
+
 ## Command line
 
 ```
 HorizonConverter <file-or-folder> [-m mode] [-f format] [-o out]
                  [-d outdir] [--size N] [--astc-quality fast|standard|high]
                  [--flip|--no-flip] [--no-compress] [--jobs N] [--info]
+                 [--lang zh|en] [--astc-backend auto|cpu|gpu] [--accept-terms]
 ```
 
 Common modes: `ttx2png`, `png2ttx` (alias `image2ttx`), `ttx2ttx`, `png2preview`, `tsb2wav`, `audio2tsb`, `audio2wav`, `tm2txt`, `ttc2png`, `png2ttc` (alias `image2ttc`), `tmb2obj`. Run `HorizonConverter --help` for everything, including the `zip2tme` / `tme2zip` package modes.
@@ -87,7 +92,7 @@ HorizonConverter livery.png -m image2ttx -f astc6x6 --astc-quality high
 HorizonConverter a350_1000.tmb -m tmb2obj
 ```
 
-`--info` reports what a file contains without converting anything (texture format, mip count, model part count…).
+`--info` reports what a file contains without converting anything (texture format, mip count, model part count…). `--lang zh` switches the help, errors and per-file log lines to Chinese; `--lang en` forces English; without it the CLI uses `HORIZON_LANG` and then the OS UI language.
 
 ## 3D model export (TMB → OBJ)
 

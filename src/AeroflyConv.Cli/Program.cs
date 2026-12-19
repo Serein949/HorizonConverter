@@ -12,13 +12,32 @@ internal static class Program
     private static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        // Hidden mode for the desktop GUI: WinForms loads GDI+, which crashes some OpenCL ICDs inside
+        // the same process, so the GUI runs its ASTC encoding here, in a plain console process.
+        if (args.Length > 0 && args[0] == "--astc-gpu-worker") return RunAstcGpuWorker();
+
+        // Language: --lang zh|en (wins), then HORIZON_LANG, then the OS UI language. Strip the flag
+        // before the option loop so its value is never mistaken for an input path.
+        string? requestedLang = null;
+        {
+            var kept = new List<string>(args.Length);
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "--lang" && i + 1 < args.Length) { requestedLang = args[++i]; continue; }
+                if (args[i].StartsWith("--lang=", StringComparison.Ordinal)) { requestedLang = args[i].Substring(7); continue; }
+                kept.Add(args[i]);
+            }
+            args = kept.ToArray();
+        }
+        CliText.Zh = CliText.ResolveChinese(requestedLang);
+        AeroflyConv.Core.EngineText.Chinese = CliText.Zh;
         if (OperatingSystem.IsWindows()) DesktopImageDecoder.Install();
         ImageIo.PreferManagedPng = true;
 
         if (args.Length > 0 && args[0] is "-v" or "--version" or "version")
         {
             Console.WriteLine($"{ProductInfo.Name} / {ProductInfo.Banner}");
-            Console.WriteLine("Aerofly FS / scenery toolkit in pure C#: textures, sound, models");
+            Console.WriteLine(CliText.VersionTagline);
             return 0;
         }
 
@@ -54,7 +73,7 @@ internal static class Program
                     catch (ArgumentException ex)
                     {
                         Console.Error.WriteLine(ex.Message);
-                        Console.Error.WriteLine("Run 'HorizonConverter --help' for the list of modes.");
+                        Console.Error.WriteLine(CliText.HelpForModes);
                         return 2;
                     }
                     break;
@@ -102,7 +121,7 @@ internal static class Program
                         "fast" => PngQuality.Fast,
                         "balanced" => PngQuality.Balanced,
                         "best" => PngQuality.Best,
-                        _ => throw new ArgumentException("--png-quality must be fast, balanced or best"),
+                        _ => throw new ArgumentException(CliText.PngQualityMessage),
                     };
                     break;
                 case "--info":
@@ -122,7 +141,7 @@ internal static class Program
                     string text = RequireArg(args, ref i, arg);
                     if (!AeroflyConv.Core.Codecs.AstcQualityNames.TryParse(text, out var quality))
                     {
-                        Console.Error.WriteLine($"unknown ASTC quality: {text} (fast|standard|high)");
+                        Console.Error.WriteLine(CliText.UnknownAstcQuality(text));
                         return 2;
                     }
 
@@ -141,7 +160,7 @@ internal static class Program
                     };
                     if (options.LzhamLevel < 0)
                     {
-                        Console.Error.WriteLine($"unknown --lzham level '{text}': use normal, fast or turbo.");
+                        Console.Error.WriteLine(CliText.UnknownLzham(text));
                         return 2;
                     }
                     break;
@@ -151,7 +170,7 @@ internal static class Program
                     string text = RequireArg(args, ref i, arg);
                     if (!AeroflyConv.Core.Codecs.AstcBackendNames.TryParse(text, out var backend))
                     {
-                        Console.Error.WriteLine($"unknown ASTC backend: {text} (auto|cpu|gpu)");
+                        Console.Error.WriteLine(CliText.UnknownAstcBackend(text));
                         return 2;
                     }
 
@@ -187,8 +206,7 @@ internal static class Program
                     {
                         "flip" => true,
                         "keep" => false,
-                        var bad => throw new ArgumentException(
-                            $"--obj-winding expects keep or flip, got '{bad}'"),
+                        var bad => throw new ArgumentException(CliText.ObjWindingMessage(bad)),
                     };
                     break;
                 case "--obj-y-up":
@@ -213,7 +231,7 @@ internal static class Program
                 default:
                     if (arg.StartsWith('-'))
                     {
-                        Console.Error.WriteLine($"unknown option: {arg}");
+                        Console.Error.WriteLine(CliText.UnknownOption(arg));
                         return 2;
                     }
                     paths.Add(arg);
@@ -244,7 +262,7 @@ internal static class Program
                     if (!ttcFormatSet) options.TtcFormat = "etc2";
                     break;
                 default:
-                    Console.Error.WriteLine($"Unknown --target '{target}': use fs4 or fsg.");
+                    Console.Error.WriteLine(CliText.UnknownTarget(target));
                     return 2;
             }
         }
@@ -269,19 +287,19 @@ internal static class Program
                        Environment.GetEnvironmentVariable("HORIZON_ACCEPT_TERMS") == "1";
         if (!termsOk)
         {
-            Console.Error.WriteLine(Terms.CliNotice);
+            Console.Error.WriteLine(CliText.TermsNotice);
             return 3;
         }
 
         List<string> files = Converter.Expand(paths, mode);
         if (files.Count == 0)
         {
-            Console.Error.WriteLine("No matching files found.");
+            Console.Error.WriteLine(CliText.NoMatchingFiles);
             return 1;
         }
         if (files.Count > 1 && output is not null)
         {
-            Console.Error.WriteLine("-o/--output only works with a single input file; ignoring it.");
+            Console.Error.WriteLine(CliText.SingleOutputOnly);
             output = null;
         }
 
@@ -307,7 +325,9 @@ internal static class Program
                 else
                 {
                     failures++;
-                    Console.Error.WriteLine($"[{done}/{files.Count}] {label}  ERROR: {outcome.Error}");
+                    Console.Error.WriteLine(CliText.Zh
+                        ? $"[{done}/{files.Count}] {label}  错误：{outcome.Error}"
+                        : $"[{done}/{files.Count}] {label}  ERROR: {outcome.Error}");
                 }
             }
         }
@@ -324,8 +344,8 @@ internal static class Program
         total.Stop();
         double seconds = Math.Max(total.Elapsed.TotalSeconds, 0.0001);
         Console.WriteLine();
-        Console.WriteLine($"{files.Count - failures}/{files.Count} converted in {seconds:0.00} s " +
-                          $"({files.Count / seconds:0.0} files/s, {bytes / 1048576.0 / seconds:0.0} MB/s output)");
+        Console.WriteLine(CliText.SummaryLine(files.Count - failures, files.Count, seconds,
+            files.Count / seconds, bytes / 1048576.0 / seconds));
         return failures == 0 ? 0 : 1;
     }
 
@@ -340,7 +360,7 @@ internal static class Program
         List<string> files = Converter.Expand(paths, ConversionMode.Auto);
         if (files.Count == 0)
         {
-            Console.Error.WriteLine("No matching files found.");
+            Console.Error.WriteLine(CliText.NoMatchingFiles);
             return 1;
         }
         int failures = 0;
@@ -354,7 +374,7 @@ internal static class Program
             catch (Exception ex)
             {
                 failures++;
-                Console.Error.WriteLine($"    ERROR: {ex.Message}");
+                Console.Error.WriteLine(CliText.InfoError(ex.Message));
             }
         }
         return failures == 0 ? 0 : 1;
@@ -363,7 +383,7 @@ internal static class Program
     private static string RequireArg(string[] args, ref int i, string option)
     {
         if (i + 1 >= args.Length)
-            throw new ArgumentException($"{option} needs a value");
+            throw new ArgumentException(CliText.NeedsValue(option));
         return args[++i];
     }
 
@@ -385,95 +405,66 @@ internal static class Program
         "tmb2obj" or "tmb2model" or "model" or "obj" => ConversionMode.TmbToObj,
         "obj2tmb" or "model2tmb" or "import" => ConversionMode.ModelToTmb,
         "png2preview" or "preview" or "make2preview" => ConversionMode.PngToPreview,
-        _ => throw new ArgumentException($"unknown mode: {value}"),
+        _ => throw new ArgumentException(CliText.UnknownMode(value)),
     };
 
     private static void PrintHelp()
     {
-        Console.WriteLine("""
-            Horizon Converter - textures, sound and 3D models for Aerofly FS (C#)
+        Console.WriteLine(CliText.Help);
+    }
 
-            Usage:
-              HorizonConverter <file-or-folder> [more paths...] [options]
 
-            The mode is detected from the file extension unless -m is given:
-              .ttx                      -> PNG
-              .png .jpg .bmp .gif      -> TTX (texture)
-              .ttc                      -> PNG (scenery tile)
-              .tmb                      -> OBJ (3D model + MTL + textures)
-              .obj .gltf .glb           -> TMB (3D model import, with -m obj2tmb)
-              .tsb                      -> WAV
-              .wav                      -> TSB
-              .mp3 .ogg .wav            -> WAV
-              .toc .tsc .wad .tsl       -> TXT (generic TM dump)
-              .zip                      -> TME
-              .tme                      -> ZIP
+    /// <summary>
+    /// Hidden worker mode used by the desktop GUI. Protocol (little endian over stdin/stdout):
+    ///   worker -> client: i32 ready (1/0), string name, string status
+    ///   client -> worker: i32 width, height, blockWidth, blockHeight, quality, length, then RGBA bytes
+    ///   worker -> client: i32 ok, i32 outputLength, then the ASTC blocks
+    /// </summary>
+    private static int RunAstcGpuWorker()
+    {
+        if (!OperatingSystem.IsWindows()) return 2;
+        using var stdin = Console.OpenStandardInput();
+        using var stdout = Console.OpenStandardOutput();
+        using var reader = new BinaryReader(stdin);
+        using var writer = new BinaryWriter(stdout);
+        try
+        {
+            using var gpu = new AeroflyConv.Gpu.OpenClAstcEncoder();
+            gpu.Probe();
+            bool ready = gpu.IsAvailable;
+            writer.Write(ready ? 1 : 0);
+            writer.Write(gpu.Name);
+            writer.Write(gpu.Status);
+            writer.Flush();
+            if (!ready) return 3;
 
-            Options:
-              -m, --mode <name>       auto|ttx2png|png2ttx|tsb2wav|wav2tsb|audio2wav|
-                                      tm2txt|ttc2png|png2ttc|zip2tme|tme2zip|
-                                      audio2tsb|ttx2ttx|tmb2obj|obj2tmb|png2preview
-              -o, --output <path>     output path (single input only)
-              -d, --outdir <dir>      write outputs below this folder (mirrors input folders).
-                                      Needed when the source folder is read-only, e.g. inside the
-                                      SteamLibrary game directory.
-                  --target <platform> fs4 (PC: DXT5/DXT1) or fsg (mobile: ASTC 6x6/ETC2);
-                                      sets the default format, --format still wins
-              --lzham <level>         LZHAM effort: fast (default) | normal | turbo.
-                                      Only the match search changes, so the output
-                                      stays a normal LZHAM stream.
-              -f, --format <fmt>      TTX target format (default dxt_auto):
-                                      dxt_auto, dxt1, dxt5, type_rgba, type_r,
-                                      etc2, type_rgba_etc2,
-                                      astc6x6, astc5x5, type_rgba_astc_6x6,
-                                      type_rgb_astc_6x6, astc_auto
-                  --ttc-format <f>    TTC target format: dxt1 (default), dxt5, etc2, r8
-                  --flip/--no-flip    flip textures vertically (default: on for texture modes,
-                                      Aerofly stores textures bottom-up)
-                  --no-mipmaps        TTC: write the top mip only
-                  --no-compress       TTX: write an uncompressed container
-                  --png-quality <q>   fast (default) | balanced | best
-                  --size <n>          force the output texture size (power of two, e.g. 4096)
-                  --no-fit            do not match the size/format of an existing .ttx
-                  --astc-quality <q>  ASTC encoding: fast | standard (default) | high
-                  --astc-backend <b>  ASTC encoder: auto (default) | cpu | gpu
-                  --y-up              tmb2obj: convert Z-up source to Y-up (Blender/glTF)
-                  --no-textures       tmb2obj: geometry only, skip texture conversion
-                  --no-uv-flip        tmb2obj: keep UVs as stored (for models that look mirrored)
-                  --livery <folder>   tmb2obj: use this livery sub folder for textures
-                  --sp, --substance   tmb2obj: flat textures next to the OBJ, named <material>_basecolor.png
-                --tmb-format <fmt>  obj2tmb: texture format for the emitted .ttx files
-                                    (dxt1, dxt5, type_rgba, astc6x6, ... default: by alpha)
-                --no-import-flip    obj2tmb: keep UVs as stored (v=0 at the bottom)
-                --texture-subdir    obj2tmb: rejected - the engine only looks for .ttx next to the
-                                    .tmb and drops parts whose textures are missing
-                --obj-keep-axis     obj2tmb: OBJ is already Z-up (e.g. written by this tool);
-                                    default rotates Y-up sources to Z-up
-                --obj-winding <m>   obj2tmb: keep (Blender, most exporters) or flip (X-Plane OBJ8,
-                                    the default; flip swaps the last two indices of each triangle)
-                --shader-hint <h>   obj2tmb: shader for every material (default "standard exterior";
-                                    use "glass exterior" for transparent parts)
-                              --no-collision      obj2tmb: skip the per-part collision mesh
-                                      (ready for Substance Painter texture sets)
-                  --zoom <n>          TTC header "extra"/zoom (default: from map_N_ name)
-                  --no-overwrite      skip files that already exist
-                  --info              only print metadata
-              --accept-terms          confirm you hold the rights for the files you convert
-                                      (or set HORIZON_ACCEPT_TERMS=1; see EULA.md)
-              -j, --jobs <n>          parallel workers (default: CPU count)
-              -h, --help              this help
-
-            Examples:
-              HorizonConverter "C:\Aerofly FS 4\aircraft" -m ttx2png -j 8
-              HorizonConverter livery.png -m png2ttx -f dxt_auto --flip
-              HorizonConverter scenery.tmb -m tm2txt
-              HorizonConverter a350_1000.tmb -m tmb2obj
-              (tmb2obj extras: --y-up, --no-textures, --no-uv-flip, --livery, --sp)
-              HorizonConverter "E:\SteamLibrary\...\aircraft" -d D:\extracted -j 16
-            """);
+            while (true)
+            {
+                int width;
+                try { width = reader.ReadInt32(); }
+                catch (EndOfStreamException) { return 0; }
+                int height = reader.ReadInt32();
+                int blockWidth = reader.ReadInt32();
+                int blockHeight = reader.ReadInt32();
+                int quality = reader.ReadInt32();
+                int length = reader.ReadInt32();
+                if (width <= 0 || height <= 0 || length <= 0 || length != width * height * 4) return 4;
+                byte[] rgba = reader.ReadBytes(length);
+                if (rgba.Length != length) return 4;
+                int blocksX = (width + blockWidth - 1) / blockWidth;
+                int blocksY = (height + blockHeight - 1) / blockHeight;
+                byte[] output = new byte[blocksX * blocksY * 16];
+                bool ok = gpu.TryEncode(rgba, width, height, blockWidth, blockHeight,
+                    (AeroflyConv.Core.Codecs.AstcQuality)quality, output);
+                writer.Write(ok ? 1 : 0);
+                writer.Write(output.Length);
+                if (ok) writer.Write(output);
+                writer.Flush();
+            }
+        }
+        catch (Exception)
+        {
+            return 1;
+        }
     }
 }
-
-
-
-
