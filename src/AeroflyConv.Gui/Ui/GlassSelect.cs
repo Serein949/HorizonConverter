@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Windows.Forms;
@@ -94,7 +94,7 @@ internal sealed class GlassSelect : Control
         _menu = new ContextMenuStrip
         {
             Renderer = new DarkMenuRenderer(),
-            BackColor = Color.FromArgb(22, 26, 33),
+            BackColor = Theme.SurfaceRaised,
             ForeColor = Theme.Text,
             Font = Theme.FontBody,
             ShowImageMargin = false,
@@ -136,11 +136,10 @@ internal sealed class GlassSelect : Control
         float s = DeviceDpi / 96f;
 
         var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-        using var path = Theme.RoundedRect(rect, 7 * s);
-        using (var fill = new SolidBrush(Color.FromArgb(Enabled ? 232 : 160, 20, 24, 31)))
+        using var path = Theme.RoundedRect(rect, Theme.InputRadius * s);
+        using (var fill = new SolidBrush(Enabled ? Theme.InputBack : Theme.CardTop))
             g.FillPath(fill, path);
-        using (var border = new Pen(Color.FromArgb(Enabled ? (_hover ? 84 : 40) : 20,
-                   _hover ? Theme.Accent : Color.White), 1f))
+        using (var border = new Pen(!Enabled ? Theme.CardBorder : _hover ? Theme.Accent : Theme.BorderStrong, 1f))
             g.DrawPath(border, path);
 
         string text = SelectedItem ?? (_items.Count == 0 ? "\u2014" : _items[0]);
@@ -156,7 +155,7 @@ internal sealed class GlassSelect : Control
 
         // chevron
         float cx = Width - 16 * s, cy = Height / 2f;
-        using var pen = new Pen(Color.FromArgb(Enabled ? 200 : 100, Theme.TextMuted), 1.6f)
+        using var pen = new Pen(Enabled ? Theme.TextMuted : Theme.TextDim, 1.6f)
         {
             StartCap = LineCap.Round,
             EndCap = LineCap.Round,
@@ -178,7 +177,7 @@ internal sealed class DarkMenuRenderer : ToolStripProfessionalRenderer
         using var path = Theme.RoundedRect(rect, 6f);
         if (e.Item.Selected)
         {
-            using var fill = new SolidBrush(Color.FromArgb(46, Theme.Accent));
+            using var fill = new SolidBrush(Theme.AccentSoft);
             g.FillPath(fill, path);
         }
     }
@@ -187,9 +186,9 @@ internal sealed class DarkMenuRenderer : ToolStripProfessionalRenderer
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        using var fill = new SolidBrush(Color.FromArgb(20, 24, 30));
+        using var fill = new SolidBrush(Theme.SurfaceRaised);
         g.FillRectangle(fill, e.AffectedBounds);
-        using var border = new Pen(Color.FromArgb(16, 255, 255, 255));
+        using var border = new Pen(Theme.BorderStrong);
         g.DrawRectangle(border, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
     }
 
@@ -199,12 +198,11 @@ internal sealed class DarkMenuRenderer : ToolStripProfessionalRenderer
     {
         public override Color MenuItemSelected => Color.FromArgb(40, Theme.Accent);
         public override Color MenuItemBorder => Color.FromArgb(60, Theme.Accent);
-        public override Color ToolStripDropDownBackground => Color.FromArgb(20, 24, 30);
-        public override Color ImageMarginGradientBegin => Color.FromArgb(20, 24, 30);
-        public override Color ImageMarginGradientMiddle => Color.FromArgb(20, 24, 30);
-        public override Color ImageMarginGradientEnd => Color.FromArgb(20, 24, 30);
+        public override Color ToolStripDropDownBackground => Theme.SurfaceRaised;
+        public override Color ImageMarginGradientBegin => Theme.SurfaceRaised;
+        public override Color ImageMarginGradientMiddle => Theme.SurfaceRaised;
+        public override Color ImageMarginGradientEnd => Theme.SurfaceRaised;
     }
 }
-
 
 

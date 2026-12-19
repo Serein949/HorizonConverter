@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Windows.Forms;
@@ -153,19 +153,14 @@ internal sealed class NavList : Control
                     using var path = Theme.RoundedRect(body, 8 * s);
                     if (selected)
                     {
-                        using var fill = new LinearGradientBrush(
-                            new RectangleF(body.X, body.Y, Math.Max(2f, body.Width), Math.Max(2f, body.Height)),
-                            Color.FromArgb(46, Theme.Accent), Color.FromArgb(8, Theme.Accent),
-                            LinearGradientMode.Horizontal);
+                        using var fill = new SolidBrush(Theme.AccentSoft);
                         g.FillPath(fill, path);
-                        using var border = new Pen(Color.FromArgb(70, Theme.Accent), 1f);
-                        g.DrawPath(border, path);
                         using var bar = new SolidBrush(Theme.Accent);
-                        g.FillRectangle(bar, body.X + 1, body.Y + 7 * s, 3 * s, body.Height - 14 * s);
+                        g.FillRectangle(bar, body.X + 1, body.Y + 6 * s, 3 * s, body.Height - 12 * s);
                     }
                     else
                     {
-                        using var fill = new SolidBrush(Color.FromArgb(18, 255, 255, 255));
+                        using var fill = new SolidBrush(Theme.SurfaceRaised);
                         g.FillPath(fill, path);
                     }
                 }
@@ -191,7 +186,6 @@ internal sealed class NavList : Control
         }
     }
 }
-
 
 
 

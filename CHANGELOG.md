@@ -4,16 +4,21 @@
 
 ### Interface
 
-* **No more visible repaint when the window opens or is resized** (desktop app).
-  * The window is now composed off-screen as a whole (`WS_EX_COMPOSITED`) and background erase
-    is skipped, so children no longer flash one after another while dragging an edge.
-  * The backdrop gradient (base gradient + two radial glows) is rendered once per window size
-    and cached; transparent labels and cards blit that bitmap instead of rebuilding the brushes.
-  * The DWM blur backdrop is no longer requested (it was never visible under the opaque
-    custom-drawn client area, only during resizes) and the window open/minimise transitions
-    are disabled, so the first frame is presented complete.
+* **Flat visual language** (desktop app): one solid near-black surface, a single cyan accent,
+  hairline borders and consistent corner radii. The gradient cards, button highlights,
+  progress-bar glow and radial backdrop are gone.
+* **Fixed the page title colliding with its explanation line.** The two labels are now stacked
+  from the measured title height (`LayoutHeader`), so they no longer overlap at any DPI or
+  font fallback. The outdated "Any ImageSharp format" hint now names the real input formats.
+* **Smoother windowed to maximized transition.**
+  * The window no longer opts out of DWM transitions, and the blurred DWM backdrop is not
+    requested.
+  * The backdrop is a single solid fill instead of a gradient bitmap rebuilt on every resize;
+    the window is still composed off-screen (`WS_EX_COMPOSITED`) so controls do not flash
+    while an edge is dragged.
   * Added a `--screenshot ... --resize WxH` automation hook that walks window sizes and captures
-    each, used to verify the layout at 1100x740, 1560x940 and 1260x820.
+    each, used to verify the layout at 1100x740, 1560x940 and 1260x820, and a `--resize-bench`
+    hook that reports the synchronous relayout + repaint cost of a resize step.
 
 ## 1.2.1
 

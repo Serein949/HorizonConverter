@@ -39,7 +39,7 @@ internal sealed class GlassCard : Panel
 
         if (Title is not null)
         {
-            using var brush = new SolidBrush(Theme.TextDim);
+            using var brush = new SolidBrush(Theme.TextMuted);
             g.DrawString(Title.ToUpperInvariant(), Theme.FontCardTitle, brush, 16 * s, 10 * s);
         }
         if (Subtitle is not null)
@@ -123,37 +123,33 @@ internal sealed class GlassButton : Control
         using var path = Theme.RoundedRect(rect, radius);
 
         bool enabled = Enabled;
+        Color fillColor;
+        Color borderColor;
+        Color textColor;
         if (Primary)
         {
-            Color top = enabled ? Lighten(Theme.Accent, _hover ? 34 : 12) : Color.FromArgb(44, 52, 62);
-            Color bottom = enabled ? Theme.AccentDeep : Color.FromArgb(34, 40, 48);
-            if (_down) top = Lighten(top, -18);
-            using var fill = new LinearGradientBrush(
-                new RectangleF(rect.X, rect.Y, Math.Max(2f, rect.Width), Math.Max(2f, rect.Height)),
-                top, bottom, LinearGradientMode.Vertical);
-            g.FillPath(fill, path);
-
-            if (enabled)
-            {
-                using var glow = new Pen(Color.FromArgb(_hover ? 120 : 70, Theme.Accent), 1f);
-                g.DrawPath(glow, path);
-            }
+            fillColor = !enabled ? Theme.CardTop
+                : _down ? Theme.AccentPressed
+                : _hover ? Theme.AccentHover
+                : Theme.Accent;
+            borderColor = !enabled ? Theme.CardBorder : fillColor;
+            textColor = enabled ? Theme.OnAccent : Theme.TextDim;
         }
         else
         {
-            using var fill = new LinearGradientBrush(
-                new RectangleF(rect.X, rect.Y, Math.Max(2f, rect.Width), Math.Max(2f, rect.Height)),
-                Color.FromArgb(enabled ? 30 : 16, 255, 255, 255),
-                Color.FromArgb(enabled ? 10 : 6, 255, 255, 255),
-                LinearGradientMode.Vertical);
-            g.FillPath(fill, path);
-            using var border = new Pen(Color.FromArgb(enabled ? (_hover ? 56 : 34) : 18, 255, 255, 255), 1f);
-            g.DrawPath(border, path);
+            fillColor = !enabled ? Theme.CardTop
+                : _down ? Theme.SurfacePressed
+                : _hover ? Theme.SurfaceHover
+                : Theme.SurfaceRaised;
+            borderColor = !enabled ? Theme.CardBorder
+                : _hover ? Theme.BorderStrong
+                : Theme.CardBorder;
+            textColor = enabled ? Theme.Text : Theme.TextDim;
         }
-
-        Color textColor = !enabled
-            ? Color.FromArgb(120, 130, 142)
-            : Primary ? Color.FromArgb(6, 14, 20) : Theme.Text;
+        using (var fill = new SolidBrush(fillColor))
+            g.FillPath(fill, path);
+        using (var border = new Pen(borderColor, 1f))
+            g.DrawPath(border, path);
 
         using var brush = new SolidBrush(textColor);
         using var format = new StringFormat
@@ -166,14 +162,9 @@ internal sealed class GlassButton : Control
         g.DrawString(Text, Font, brush, rect, format);
     }
 
-    private static Color Lighten(Color c, int delta) => Color.FromArgb(
-        c.A,
-        Math.Clamp(c.R + delta, 0, 255),
-        Math.Clamp(c.G + delta, 0, 255),
-        Math.Clamp(c.B + delta, 0, 255));
 }
 
-/// <summary>Rounded progress bar with a cyan gradient fill and a soft glow.</summary>
+/// <summary>Flat progress bar: solid track, solid accent fill.</summary>
 internal sealed class GlowProgressBar : Control
 {
     private int _value;
@@ -219,11 +210,9 @@ internal sealed class GlowProgressBar : Control
         float h = Math.Max(4f, Height - 2f);
         var track = new RectangleF(1f, 1f, Math.Max(2f, Width - 2f), h);
         using (var path = Theme.RoundedRect(track, h / 2f))
-        using (var fill = new SolidBrush(Color.FromArgb(26, 32, 40)))
+        using (var fill = new SolidBrush(Theme.SurfaceRaised))
         {
             g.FillPath(fill, path);
-            using var border = new Pen(Color.FromArgb(26, 255, 255, 255), 1f);
-            g.DrawPath(border, path);
         }
 
         if (_value <= 0) return;
@@ -232,15 +221,7 @@ internal sealed class GlowProgressBar : Control
         var bar = new RectangleF(track.X, track.Y, w, track.Height);
         using (var path = Theme.RoundedRect(bar, h / 2f))
         {
-            using (var glow = new SolidBrush(Color.FromArgb(40, Theme.Accent)))
-            {
-                var g2 = new RectangleF(bar.X - 1, bar.Y - 1, bar.Width + 2, bar.Height + 2);
-                using var glowPath = Theme.RoundedRect(g2, h / 2f + 1);
-                g.FillPath(glow, glowPath);
-            }
-            using var fill = new LinearGradientBrush(
-                new RectangleF(bar.X, bar.Y, Math.Max(2f, bar.Width), Math.Max(2f, bar.Height)),
-                Color.FromArgb(0, 214, 255), Theme.AccentDeep, LinearGradientMode.Horizontal);
+            using var fill = new SolidBrush(Theme.Accent);
             g.FillPath(fill, path);
         }
     }
@@ -284,8 +265,8 @@ public GlassListBox()
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
         DrawMode = DrawMode.OwnerDrawFixed;
         BorderStyle = BorderStyle.None;
-        // A native list box cannot be truly transparent; use a solid tone sampled from the card.
-        BackColor = Color.FromArgb(19, 23, 29);
+        // A native list box cannot be truly transparent; use a solid tone from the flat palette.
+        BackColor = Theme.InputBack;
         ForeColor = Theme.Text;
         Font = Theme.FontBody;
         ItemHeight = 24;
@@ -297,7 +278,7 @@ public GlassListBox()
     {
         if (e.Index < 0) return;
         bool selected = (e.State & DrawItemState.Selected) != 0;
-        using (var back = new SolidBrush(selected ? Color.FromArgb(46, Theme.Accent) : Color.FromArgb(0, 0, 0, 0)))
+        using (var back = new SolidBrush(selected ? Theme.AccentSoft : Color.FromArgb(0, 0, 0, 0)))
             e.Graphics.FillRectangle(back, e.Bounds);
         if (selected)
         {
@@ -314,7 +295,7 @@ public GlassListBox()
             e.Graphics.DrawString(row.Glyph, Font, glyphBrush, new RectangleF(left, e.Bounds.Y, 16, e.Bounds.Height), glyphFormat);
             left += 20;
         }
-        using var text = new SolidBrush(selected ? Theme.Text : Color.FromArgb(205, 214, 226));
+        using var text = new SolidBrush(selected ? Theme.Text : Color.FromArgb(215, 221, 231));
         using var format = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
         int rightReserve = info?.Detail is { Length: > 0 } ? 104 : 14;
         var rect = new RectangleF(left, e.Bounds.Y, e.Bounds.Width - (left - e.Bounds.X) - rightReserve, e.Bounds.Height);
@@ -328,8 +309,6 @@ public GlassListBox()
         }
     }
 }
-
-
 
 
 

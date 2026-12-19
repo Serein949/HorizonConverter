@@ -70,6 +70,38 @@ internal static class Program
                 return;
             }
 
+            // `--resize-bench` measures the synchronous relayout + repaint cost of a resize step;
+            // used to verify that the UI stays cheap enough for live window resizing / maximize.
+            if (args.Length >= 1 && args[0] == "--resize-bench")
+            {
+                using var bench = new MainForm();
+                bench.Show();
+                Application.DoEvents();
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                double layoutMs = 0, paintMs = 0;
+                const int steps = 30;
+                for (int i = 0; i < steps; i++)
+                {
+                    clock.Restart();
+                    bench.Bounds = new Rectangle(bench.Left, bench.Top, 1100 + i * 12, 720 + i * 8);
+                    layoutMs += clock.Elapsed.TotalMilliseconds;
+                    clock.Restart();
+                    bench.Update();
+                    Application.DoEvents();
+                    paintMs += clock.Elapsed.TotalMilliseconds;
+                }
+                clock.Stop();
+                Console.WriteLine($"resize: layout {layoutMs / steps:0.0} ms + paint {paintMs / steps:0.0} ms per step ({steps} steps)");
+                clock.Restart();
+                bench.WindowState = FormWindowState.Maximized;
+                bench.Update();
+                Application.DoEvents();
+                clock.Stop();
+                Console.WriteLine($"maximize repaint: {clock.Elapsed.TotalMilliseconds:0} ms");
+                bench.Close();
+                return;
+            }
+
             // `--screenshot-terms out.png` captures the licence dialog for the docs.
             if (args.Length >= 2 && args[0] == "--screenshot-terms")
             {

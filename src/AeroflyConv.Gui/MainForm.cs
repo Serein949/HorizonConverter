@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -47,6 +47,7 @@ internal sealed partial class MainForm : Form
     private string[] _formatIds = ["dxt5", "dxt1", "type_rgba", "type_r"];
     private readonly Label _pageTitle = new();
     private readonly Label _pageHint = new();
+    private Panel? _headerPanel;
     private GlassCard? _filesCard;
     private string? _lastOutputFolder;
     private CancellationTokenSource? _cts;
@@ -140,7 +141,8 @@ internal sealed partial class MainForm : Form
                   "the app down after a while. Run \"stop-NahimicOSD.cmd\" from the program folder and try again.", error: true);
         ShowEnvironmentBanner("Nahimic OSD is injected into this process and can crash it after a while \u2014 see the log");
 
-        bool batchMode = Environment.GetCommandLineArgs().Contains("--screenshot");
+        string[] cliArgs = Environment.GetCommandLineArgs();
+        bool batchMode = cliArgs.Contains("--screenshot") || cliArgs.Contains("--resize-bench");
         if (!batchMode)
         {
             MessageBox.Show(this,
@@ -216,9 +218,9 @@ internal sealed partial class MainForm : Form
         sidebar.Paint += (_, e) =>
         {
             Graphics g = e.Graphics;
-            using (var brush = new SolidBrush(Color.FromArgb(226, Theme.Sidebar)))
+            using (var brush = new SolidBrush(Theme.Sidebar))
                 g.FillRectangle(brush, sidebar.ClientRectangle);
-            using var line = new Pen(Color.FromArgb(22, 255, 255, 255), 1f);
+            using var line = new Pen(Theme.CardBorder, 1f);
             g.DrawLine(line, sidebar.Width - 1, 0, sidebar.Width - 1, sidebar.Height);
         };
 
@@ -279,8 +281,9 @@ internal sealed partial class MainForm : Form
 
         // ---- header
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, 12), Height = 58 };
+        _headerPanel = header;
         _pageTitle.Text = "TTX \u2192 PNG";
-        _pageTitle.Font = new Font("Segoe UI Semibold", 16f);
+        _pageTitle.Font = Theme.FontPageTitle;
         _pageTitle.ForeColor = Theme.Text;
         _pageTitle.AutoSize = true;
         _pageTitle.Location = new Point(0, 0);
@@ -288,7 +291,7 @@ internal sealed partial class MainForm : Form
         _pageHint.Font = Theme.FontSmall;
         _pageHint.ForeColor = Theme.TextMuted;
         _pageHint.AutoSize = true;
-        _pageHint.Location = new Point(2, 31);
+        _pageHint.Location = new Point(2, 36);
         _pageHint.BackColor = Color.Transparent;
         header.Controls.Add(_pageTitle);
         header.Controls.Add(_pageHint);
@@ -484,7 +487,7 @@ internal sealed partial class MainForm : Form
         var listHost = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.FromArgb(19, 23, 29),
+            BackColor = Theme.InputBack,
             Padding = new Padding(6, 4, 6, 6),
         };
         _fileList.Dock = DockStyle.Fill;
@@ -513,7 +516,7 @@ internal sealed partial class MainForm : Form
         _hintLabel.TextAlign = ContentAlignment.MiddleCenter;
         _hintLabel.ForeColor = Theme.TextDim;
         _hintLabel.Font = new Font("Segoe UI", 9.5f);
-        _hintLabel.BackColor = Color.FromArgb(19, 23, 29);
+        _hintLabel.BackColor = Theme.InputBack;
         _hintLabel.Text = "Drag files or folders here";
         listHost.Controls.Add(_fileList);
         listHost.Controls.Add(_hintLabel);
@@ -670,7 +673,7 @@ internal sealed partial class MainForm : Form
             ConversionMode.TtxToPng => ("Drag && drop .ttx textures here\nor use \"Add files\"",
                 "DXT1/3/5, BC5 normal maps, ETC2, raw RGBA and R8 textures to PNG"),
             ConversionMode.PngToTtx => ("Drag && drop PNG / JPG / BMP / PSD / TIFF images here",
-                "Any ImageSharp format: re-encodes into a TTX with a full mip chain (DXT / ETC2 / ASTC / RGBA)"),
+                "PNG / JPG / BMP / PSD / TIFF images to TTX with a full mip chain (DXT / ETC2 / ASTC / RGBA)"),
             ConversionMode.TtxToTtx => ("Drag && drop .ttx textures here",
                 "Decodes and re-encodes a texture on this machine: change format, size or compression"),
             ConversionMode.AudioToTsb => ("Drag && drop WAV / MP3 / OGG here",
@@ -694,6 +697,7 @@ internal sealed partial class MainForm : Form
         };
         _hintLabel.Text = hint;
         _pageHint.Text = pageHint;
+        LayoutHeader();
 
         if (_filesCard is not null) _filesCard.Visible = true;
         _browseButton.Visible = true;
@@ -747,6 +751,20 @@ internal sealed partial class MainForm : Form
 
         UpdateHint();
         UpdateFilesSubtitle();
+    }
+
+    /// <summary>
+    /// Stacks the page title and its one-line explanation using the measured title height, so the
+    /// explanation never collides with the title at any DPI or font fallback.
+    /// </summary>
+    private void LayoutHeader()
+    {
+        if (_headerPanel is null) return;
+        int titleHeight = TextRenderer.MeasureText(_pageTitle.Text, _pageTitle.Font,
+            new Size(int.MaxValue, int.MaxValue),
+            TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Height;
+        _pageHint.Location = new Point(2, titleHeight + 5);
+        _headerPanel.Height = _pageHint.Top + _pageHint.PreferredHeight + 4;
     }
 
     private void UpdateHint()
@@ -1127,8 +1145,6 @@ internal sealed partial class MainForm : Form
         base.OnFormClosed(e);
     }
 }
-
-
 
 
 
