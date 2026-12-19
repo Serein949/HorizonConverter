@@ -409,7 +409,6 @@ internal static class Program
         "ttx2ttx" or "recode" or "retranscode" => ConversionMode.TtxToTtx,
         "tmb2obj" or "tmb2model" or "model" or "obj" => ConversionMode.TmbToObj,
         "obj2tmb" or "model2tmb" or "import" => ConversionMode.ModelToTmb,
-        "png2preview" or "preview" or "make2preview" => ConversionMode.PngToPreview,
         _ => throw new ArgumentException(CliText.UnknownMode(value)),
     };
 

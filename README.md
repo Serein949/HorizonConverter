@@ -1,4 +1,4 @@
-﻿<p align="right"><b>English</b> | <a href="README.zh-CN.md">&#31616;&#20307;&#20013;&#25991;</a></p>
+<p align="right"><b>English</b> | <a href="README.zh-CN.md">&#31616;&#20307;&#20013;&#25991;</a></p>
 
 # Horizon Converter
 
@@ -76,7 +76,7 @@ HorizonConverter <file-or-folder> [-m mode] [-f format] [-o out]
                  [--lang zh|en] [--astc-backend auto|cpu|gpu] [--accept-terms]
 ```
 
-Common modes: `ttx2png`, `png2ttx` (alias `image2ttx`), `ttx2ttx`, `png2preview`, `tsb2wav`, `audio2tsb`, `audio2wav`, `tm2txt`, `ttc2png`, `png2ttc` (alias `image2ttc`), `tmb2obj`. Run `HorizonConverter --help` for everything, including the `zip2tme` / `tme2zip` package modes.
+Common modes: `ttx2png`, `png2ttx` (alias `image2ttx`), `ttx2ttx`, `tsb2wav`, `audio2tsb`, `audio2wav`, `tm2txt`, `ttc2png`, `png2ttc` (alias `image2ttc`), `tmb2obj`. Run `HorizonConverter --help` for everything, including the `zip2tme` / `tme2zip` package modes.
 
 ```bat
 :: a whole folder of textures -> PNG, 8 threads, mirrored output tree
@@ -153,7 +153,7 @@ contain duplicates too.
 
 - Package `com.horizonconverter.app`, label **Horizon 转换器**, identical converter core.
 - The phone UI is in Chinese (the desktop build is in English); both share the same strings and formats.
-- All modes: TTX→PNG, Image→TTX, TTX→TTX, Preview→TTX, TMB→OBJ, OBJ→TMB, TSB→WAV, Audio→TSB, Audio→WAV, TTC→PNG, Image→TTC, TM→TXT, ZIP→TME, TME→ZIP.
+- All modes: TTX→PNG, Image→TTX, TTX→TTX, TMB→OBJ, OBJ→TMB, TSB→WAV, Audio→TSB, Audio→WAV, TTC→PNG, Image→TTC, TM→TXT, ZIP→TME, TME→ZIP.
 - Files come in through the system picker (SAF); results land in `Download/AeroflyConv` (changeable). Model exports are packed as a zip.
 - Fully offline, no network permission. Android 11+ blocks other apps from `Android/data/<package>`, so copy game assets in with a file manager or over USB.
 

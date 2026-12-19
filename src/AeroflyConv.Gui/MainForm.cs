@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -65,7 +65,6 @@ internal sealed partial class MainForm : Form
             new NavEntry { Text = Loc.NavTtxToPng, Mode = ConversionMode.TtxToPng },
             new NavEntry { Text = Loc.NavPngToTtx, Mode = ConversionMode.PngToTtx },
             new NavEntry { Text = Loc.NavTtxToTtx, Mode = ConversionMode.TtxToTtx },
-            new NavEntry { Text = Loc.NavPreview, Mode = ConversionMode.PngToPreview },
         ]),
         (Loc.Group3D, [
             new NavEntry { Text = Loc.NavTmbToObj, Mode = ConversionMode.TmbToObj },
@@ -665,7 +664,6 @@ internal sealed partial class MainForm : Form
             ConversionMode.AudioToWav => Loc.HintAudioToWav,
             ConversionMode.TmToTxt => Loc.HintTmToTxt,
             ConversionMode.TtcToPng => Loc.HintTtcToPng,
-            ConversionMode.PngToPreview => Loc.HintPngToPreview,
             ConversionMode.PngToTtc => Loc.HintPngToTtc,
             ConversionMode.ZipToTme => Loc.HintZipToTme,
             ConversionMode.TmeToZip => Loc.HintTmeToZip,

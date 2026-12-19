@@ -52,10 +52,6 @@ public static class EngineText
     public static string TextureEncoded(string name, string detail) => T(
         $"texture {name}: {detail}", $"贴图 {name}：{detail}");
 
-    public static string PreviewPacked(int width, int height, string big, string small) => T(
-        $"preview {width}x{height} -> preview.ttx {big} B, preview_small.ttx {small} B",
-        $"预览 {width}x{height} → preview.ttx {big} B，preview_small.ttx {small} B");
-
     public static string SkippedNotTaken(string mode, string ext, string accepted) => T(
         $"skipped: {mode} does not take {ext} (expected {accepted})",
         $"跳过：{mode} 不处理 {ext}（需要 {accepted}）");

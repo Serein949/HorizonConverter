@@ -11,9 +11,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>HorizonConverter</AssemblyName>
-    <Version>1.2.5</Version>
-    <FileVersion>1.2.5.0</FileVersion>
-    <AssemblyVersion>1.2.5.0</AssemblyVersion>
+    <Version>1.2.1</Version>
+    <FileVersion>1.2.1.0</FileVersion>
+    <AssemblyVersion>1.2.1.0</AssemblyVersion>
     <Product>Horizon Converter</Product>
     <Company>AeroflyConv</Company>
     <RootNamespace>AeroflyConv.Cli</RootNamespace>

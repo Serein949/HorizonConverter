@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1 (current build, 2026-12-19 — preview options removed)
+
+### Removed
+
+- **Preview image packing removed.** The *Preview → TTX* GUI page, the CLI mode `png2preview`
+  (and its aliases `preview`, `make2preview`), `PreviewWriter`, `EngineText.PreviewPacked`
+  and the related test were deleted. The program no longer offers any preview-image option;
+  `preview` is no longer accepted after `-m` and nothing is written to `preview.ttx` /
+  `preview_small.ttx` by the converter.
+
 ## 1.2.5
 
 ### Speed

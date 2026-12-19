@@ -1,4 +1,4 @@
-﻿using Af4.Tmb;
+using Af4.Tmb;
 using AeroflyConv.Core;
 using AeroflyConv.Core.Tm;
 using AeroflyConv.Core.Aerofly;
@@ -29,7 +29,6 @@ internal static class Program
         Run("etc2 ttc uses the tmcompress payload", TtcEtc2Payload);
 
     Run("shipped scenery tiles are readable", ShippedTileLayout);
-    Run("preview container matches the converter layout", PreviewContainer);
         Run("managed PNG decoder round trips the writer", PngRoundTrip);
         if (skipSlow) Console.WriteLine("skip: A350 hull (slow)");
         else Run("A350 hull matches geometry", A350Hull);
@@ -38,51 +37,6 @@ internal static class Program
 
         Console.WriteLine(_failures == 0 ? "RESULT: all checks passed" : $"RESULT: {_failures} check(s) failed");
         return _failures == 0 ? 0 : 1;
-    }
-
-    /// <summary>
-    /// Guards the layout of preview.ttx: magic, TM header, and a tmcompress block that inflates to
-    /// the inner texture tree. Field-by-field this mirrors aircraft\a319\preview.ttx.
-    /// </summary>
-    private static void PreviewContainer()
-    {
-        const int size = 128;
-        byte[] rgba = new byte[size * size * 4];
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                int i = (y * size + x) * 4;
-                rgba[i + 0] = (byte)(x * 2);
-                rgba[i + 1] = (byte)(y * 2);
-                rgba[i + 2] = (byte)((x + y) & 0xff);
-                rgba[i + 3] = 255;
-            }
-        }
-
-        byte[] file = PreviewWriter.Build(rgba, size, size);
-        ReadOnlySpan<byte> span = file;
-        if (!span[..8].SequenceEqual(new byte[] { 0xb5, 0xfe, 0x24, 0xc7, 0xb7, 0x3c, 0xeb, 0xb7 }))
-            throw new InvalidOperationException("preview magic is wrong");
-        if (BitConverter.ToUInt64(span.Slice(16, 8)) != (ulong)file.Length)
-            throw new InvalidOperationException("preview header length does not match the file");
-
-        // Outer container type, then its first leaf: the uncompressed inner length.
-        if (BitConverter.ToUInt64(span.Slice(32, 8)) != 0xB7EB3CB7C724FEB5)
-            throw new InvalidOperationException("outer container type is wrong");
-        ulong innerLength = BitConverter.ToUInt64(span.Slice(96, 8));
-        if (innerLength < 200)
-            throw new InvalidOperationException("inner length looks wrong: " + innerLength);
-
-        // Children: u64, u64, u32, u32, blob -> the block starts at 64 + 40 + 40 + 40 + 40.
-        int blob = 224;
-        int blockLength = (int)(BitConverter.ToUInt64(span.Slice(blob + 16, 8)) - 32);
-        byte[] block = span.Slice(blob + 32, blockLength).ToArray();
-        byte[] inner = TmCompress.Inflate(block);
-        if ((ulong)inner.Length != innerLength)
-            throw new InvalidOperationException($"inflated {inner.Length}, header says {innerLength}");
-        if (BitConverter.ToUInt64(inner.AsSpan(0, 8)) != 0x7CC1FCF9ACE997A6)
-            throw new InvalidOperationException("inner container type is wrong");
     }
 
     /// <summary>%TEMP% is not writable for spawned processes on this machine, so stay beside the binary.</summary>

@@ -25,7 +25,6 @@ public enum ConversionMode
     TtxToTtx,
     TmbToObj,
     ModelToTmb,
-    PngToPreview,
     Auto,
 }
 
@@ -173,7 +172,6 @@ public static class Converter
         ConversionMode.TtxToTtx => [".ttx"],
         ConversionMode.TmbToObj => [".tmb", ".tmo"],
         ConversionMode.ModelToTmb => [".obj", ".gltf", ".glb"],
-        ConversionMode.PngToPreview => ImageIo.SupportedExtensions,
         _ => [],
     };
 
@@ -221,7 +219,6 @@ public static class Converter
         ConversionMode.TtxToTtx => ".ttx",
         ConversionMode.TmbToObj => ".obj",
         ConversionMode.ModelToTmb => ".tmb",
-        ConversionMode.PngToPreview => ".ttx",
         _ => ".out",
     };
 
@@ -234,9 +231,7 @@ public static class Converter
     /// </summary>
     public static string ResolveOutputPath(string input, ConversionMode mode, ConvertOptions options, string? root = null)
     {
-        string name = mode == ConversionMode.PngToPreview
-            ? "preview.ttx"
-            : Path.GetFileNameWithoutExtension(input) + OutputExtension(input, mode);
+        string name = Path.GetFileNameWithoutExtension(input) + OutputExtension(input, mode);
         string? outputRoot = root ?? options.OutputDirectory;
         if (outputRoot is null)
             return Path.Combine(Path.GetDirectoryName(input) ?? ".", name);
@@ -399,7 +394,6 @@ public static class Converter
             ConversionMode.TtxToTtx => TtxToTtx(input, output, options, log),
             ConversionMode.TmbToObj => TmbToObj(input, output, options, log),
             ConversionMode.ModelToTmb => ModelToTmb(input, output, options, log),
-            ConversionMode.PngToPreview => PngToPreview(input, output, options, log),
             _ => throw new AeroflyFormatException($"cannot detect a conversion for {Path.GetFileName(input)}"),
         };
 
@@ -561,26 +555,6 @@ public static class Converter
             if (rgba[i] == 0) transparent++;
         if (transparent == 0) return;
         log.Invoke(EngineText.AlphaNote(transparent * 100.0 / pixels));
-    }
-
-    private static string PngToPreview(string input, string output, ConvertOptions options, Action<string>? log)
-    {
-        (byte[] rgba, int width, int height) = ImageIo.LoadRgba(input);
-        string directory = Path.GetDirectoryName(output) ?? ".";
-        Directory.CreateDirectory(directory);
-        string bigPath = Path.Combine(directory, "preview.ttx");
-        string smallPath = Path.Combine(directory, "preview_small.ttx");
-
-        byte[] bigInput = PreviewWriter.FitSquare(rgba, width, height, PreviewWriter.PreviewSize);
-        byte[] smallInput = MipChain.Resample(bigInput, PreviewWriter.PreviewSize, PreviewWriter.PreviewSize,
-            PreviewWriter.SmallSize, PreviewWriter.SmallSize);
-        byte[] big = PreviewWriter.Build(bigInput, PreviewWriter.PreviewSize, PreviewWriter.PreviewSize);
-        byte[] small = PreviewWriter.Build(smallInput, PreviewWriter.SmallSize, PreviewWriter.SmallSize);
-
-        File.WriteAllBytes(bigPath, big);
-        File.WriteAllBytes(smallPath, small);
-        log?.Invoke(EngineText.PreviewPacked(width, height, big.Length.ToString("N0"), small.Length.ToString("N0")));
-        return $"preview {PreviewWriter.PreviewSize}^2 + {PreviewWriter.SmallSize}^2 ({big.Length:N0} + {small.Length:N0} B)";
     }
 
     private static string PngToTtx(string input, string output, ConvertOptions options, Action<string>? log)

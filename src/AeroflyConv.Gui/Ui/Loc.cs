@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 
 namespace AeroflyConv.Gui.Ui;
 
@@ -44,7 +44,6 @@ internal static class Loc
     public static readonly string NavTtxToPng = "TTX \u2192 PNG";
     public static readonly string NavPngToTtx = T("Image \u2192 TTX", "图片 \u2192 TTX");
     public static readonly string NavTtxToTtx = "TTX \u2192 TTX";
-    public static readonly string NavPreview = T("Preview \u2192 TTX", "预览 \u2192 TTX");
     public static readonly string NavTmbToObj = "TMB \u2192 OBJ";
     public static readonly string NavObjToTmb = "OBJ \u2192 TMB";
     public static readonly string NavTsbToWav = "TSB \u2192 WAV";
@@ -173,10 +172,6 @@ internal static class Loc
     public static readonly (string Hint, string PageHint) HintTtcToPng =
         (T("Drag && drop .ttc scenery tiles here", "把 .ttc 场景瓦片拖到这里"),
          T("DXT1 / DXT5 / ETC2 / R8 tiles to PNG", "DXT1 / DXT5 / ETC2 / R8 瓦片 \u2192 PNG"));
-    public static readonly (string Hint, string PageHint) HintPngToPreview =
-        (T("Drag && drop a rendered preview PNG here", "把渲染好的预览 PNG 拖到这里"),
-         T("Packs preview.ttx (2048) and preview_small.ttx (256) exactly like the Aircraft Converter",
-           "按 Aircraft Converter 的布局打包 preview.ttx (2048) 与 preview_small.ttx (256)"));
     public static readonly (string Hint, string PageHint) HintPngToTtc =
         (T("Drag && drop PNG / JPG scenery tiles here", "把 PNG / JPG 场景瓦片拖到这里"),
          T("Writes a zlib-payload TTC with mipmaps", "写出带 mipmap 的 zlib 载荷 TTC"));

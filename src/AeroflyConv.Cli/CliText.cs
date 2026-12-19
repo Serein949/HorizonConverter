@@ -95,7 +95,7 @@ internal static class CliText
         Options:
           -m, --mode <name>       auto|ttx2png|png2ttx|tsb2wav|wav2tsb|audio2wav|
                                   tm2txt|ttc2png|png2ttc|zip2tme|tme2zip|
-                                  audio2tsb|ttx2ttx|tmb2obj|obj2tmb|png2preview
+                                  audio2tsb|ttx2ttx|tmb2obj|obj2tmb
           -o, --output <path>     output path (single input only)
           -d, --outdir <dir>      write outputs below this folder (mirrors input folders).
                                   Needed when the source folder is read-only, e.g. inside the
@@ -178,7 +178,7 @@ internal static class CliText
         选项：
           -m, --mode <名称>        auto|ttx2png|png2ttx|tsb2wav|wav2tsb|audio2wav|
                                   tm2txt|ttc2png|png2ttc|zip2tme|tme2zip|
-                                  audio2tsb|ttx2ttx|tmb2obj|obj2tmb|png2preview
+                                  audio2tsb|ttx2ttx|tmb2obj|obj2tmb
           -o, --output <路径>     输出路径（只支持单个输入文件）
           -d, --outdir <目录>     把输出写到此目录下（保留输入的子目录结构）。
                                   源目录只读时（例如 SteamLibrary 游戏目录）需要指定。
