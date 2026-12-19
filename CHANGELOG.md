@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.2
+
+### Interface
+
+* **No more visible repaint when the window opens or is resized** (desktop app).
+  * The window is now composed off-screen as a whole (`WS_EX_COMPOSITED`) and background erase
+    is skipped, so children no longer flash one after another while dragging an edge.
+  * The backdrop gradient (base gradient + two radial glows) is rendered once per window size
+    and cached; transparent labels and cards blit that bitmap instead of rebuilding the brushes.
+  * The DWM blur backdrop is no longer requested (it was never visible under the opaque
+    custom-drawn client area, only during resizes) and the window open/minimise transitions
+    are disabled, so the first frame is presented complete.
+  * Added a `--screenshot ... --resize WxH` automation hook that walks window sizes and captures
+    each, used to verify the layout at 1100x740, 1560x940 and 1260x820.
+
 ## 1.2.1
 
 ### Fixes

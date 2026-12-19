@@ -86,6 +86,7 @@ internal static class Program
             {
                 string path = Path.GetFullPath(args[1]);
                 bool runConvert = false;
+                var resizeShots = new List<Size>();
                 _trace = Environment.GetEnvironmentVariable("AEROFLYCONV_UI_TRACE") == "1";
                 using var form = new MainForm();
                 for (int i = 2; i < args.Length; i++)
@@ -96,8 +97,57 @@ internal static class Program
                         form.SetTargetForScreenshot(targetIndex);
                     else if (args[i] == "--queue" && i + 1 < args.Length)
                         form.QueueForScreenshot(args[i + 1]);
+                    else if (args[i] == "--resize" && i + 1 < args.Length)
+                    {
+                        string[] wh = args[i + 1].Split('x');
+                        if (wh.Length == 2 && int.TryParse(wh[0], out int rw) && int.TryParse(wh[1], out int rh))
+                            resizeShots.Add(new Size(rw, rh));
+                    }
                     else if (args[i] == "--run")
                         runConvert = true;
+                }
+
+                if (resizeShots.Count > 0)
+                {
+                    // Layout regression aid: walk through a list of window sizes and save one capture each.
+                    int shotIndex = -1;
+                    bool captureNext = false;
+                    var resizeTimer = new System.Windows.Forms.Timer { Interval = 400 };
+                    resizeTimer.Tick += (_, _) =>
+                    {
+                        try
+                        {
+                            if (captureNext)
+                            {
+                                Size done = resizeShots[shotIndex];
+                                string shot = Path.Combine(Path.GetDirectoryName(path) ?? "",
+                                    Path.GetFileNameWithoutExtension(path) + "_" + done.Width + "x" + done.Height + ".png");
+                                Capture(form, shot);
+                                captureNext = false;
+                                resizeTimer.Interval = 400;
+                                return;
+                            }
+                            shotIndex++;
+                            if (shotIndex >= resizeShots.Count)
+                            {
+                                resizeTimer.Stop();
+                                form.Close();
+                                return;
+                            }
+                            form.Bounds = new Rectangle(form.Left, form.Top, resizeShots[shotIndex].Width, resizeShots[shotIndex].Height);
+                            captureNext = true;
+                            resizeTimer.Interval = 700;
+                        }
+                        catch (Exception ex)
+                        {
+                            Trace("resize capture failed: " + ex);
+                            resizeTimer.Stop();
+                            form.Close();
+                        }
+                    };
+                    form.Shown += (_, _) => { Trace("shown (resize walk)"); resizeTimer.Start(); };
+                    Application.Run(form);
+                    return;
                 }
                 var timer = new System.Windows.Forms.Timer { Interval = 1000 };
                 timer.Tick += (_, _) =>

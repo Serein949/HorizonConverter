@@ -97,7 +97,8 @@ internal sealed partial class MainForm : Form
         AllowDrop = true;
         StartPosition = FormStartPosition.CenterScreen;
         DoubleBuffered = true;
-        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
+        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
+                 ControlStyles.UserPaint, true);
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
         catch (IOException) { }
         catch (ArgumentException) { }
@@ -161,10 +162,31 @@ internal sealed partial class MainForm : Form
         Theme.EnableModernWindow(Handle);
     }
 
-    protected override void OnShown(EventArgs e)
+    protected override CreateParams CreateParams
     {
-        base.OnShown(e);
-        Theme.EnableModernWindow(Handle);
+        get
+        {
+            CreateParams cp = base.CreateParams;
+            // WS_EX_COMPOSITED: Windows draws the form and all of its children into one off-screen
+            // surface and presents it in a single step, which removes the per-control flicker
+            // while the window is resized. DWM attributes are applied on handle creation only.
+            cp.ExStyle |= 0x02000000;
+            return cp;
+        }
+    }
+
+    private const int WmEraseBkgnd = 0x0014;
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WmEraseBkgnd)
+        {
+            // OnPaintBackground and the double-buffered children cover the whole client area, so
+            // there is nothing to erase. Returning 1 skips the system's white/black flash.
+            m.Result = (IntPtr)1;
+            return;
+        }
+        base.WndProc(ref m);
     }
 
     protected override void OnPaintBackground(PaintEventArgs e) => Theme.PaintBackdrop(e.Graphics, ClientRectangle);

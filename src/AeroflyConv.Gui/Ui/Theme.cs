@@ -1,5 +1,6 @@
 ﻿using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
 
@@ -58,8 +59,34 @@ internal static class Theme
         return path;
     }
 
-    /// <summary>Paints the shared app backdrop: vertical base gradient + two radial glows.</summary>
+    private static Bitmap? _backdropCache;
+    private static Size _backdropCacheSize;
+
+    /// <summary>
+    /// Paints the shared app backdrop: vertical base gradient + two radial glows. The gradient is
+    /// rendered once per window size and cached, so resizes and transparent children only blit a
+    /// bitmap instead of re-evaluating two PathGradientBrush fills on every paint.
+    /// </summary>
     public static void PaintBackdrop(Graphics g, Rectangle bounds)
+    {
+        if (bounds.Width <= 0 || bounds.Height <= 0) return;
+        if (_backdropCache is null || _backdropCacheSize != bounds.Size)
+        {
+            _backdropCache?.Dispose();
+            var bitmap = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppPArgb);
+            using (Graphics bg = Graphics.FromImage(bitmap))
+            {
+                PaintBackdropCore(bg, new Rectangle(0, 0, bounds.Width, bounds.Height));
+            }
+            _backdropCache = bitmap;
+            _backdropCacheSize = bounds.Size;
+        }
+        g.CompositingMode = CompositingMode.SourceCopy;
+        g.DrawImageUnscaled(_backdropCache, bounds.Left, bounds.Top);
+        g.CompositingMode = CompositingMode.SourceOver;
+    }
+
+    private static void PaintBackdropCore(Graphics g, Rectangle bounds)
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
@@ -139,9 +166,16 @@ internal static class Theme
         int corner = 2;
         DwmSetWindowAttribute(handle, 33, ref corner, sizeof(int));
 
-        // DWMWA_SYSTEMBACKDROP_TYPE (38): 2 = Mica, 3 = Acrylic (best effort, ignored by older builds)
-        int backdrop = 3;
+        // DWMWA_SYSTEMBACKDROP_TYPE (38): the client area is an opaque custom-drawn gradient, so a
+        // DWM blur surface is never visible - except while resizing, when the blurred backdrop shows
+        // through before the client has repainted. Keep it off so a resize is a plain redraw.
+        int backdrop = 1; // DWMSBT_NONE
         DwmSetWindowAttribute(handle, 38, ref backdrop, sizeof(int));
+
+        // DWMWA_TRANSITIONS_FORCEDISABLED (3): no open / minimise animation that animates a
+        // half-painted window.
+        int transitions = 1;
+        DwmSetWindowAttribute(handle, 3, ref transitions, sizeof(int));
     }
 
     [DllImport("dwmapi.dll")]
