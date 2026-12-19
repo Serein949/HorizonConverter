@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Windows.Forms;
@@ -69,12 +69,12 @@ internal sealed partial class MainForm
 
         BuildDropOverlay();
         _tips = new ToolTip { AutoPopDelay = 12000, InitialDelay = 500, ReshowDelay = 200 };
-        _tips.SetToolTip(_flipCheck, "Aerofly stores texture rows bottom-up, so most game textures need a vertical flip when exported to PNG.");
-        _tips.SetToolTip(_mipmapsCheck, "Keep the full mip chain when writing .ttc scenery containers.");
-        _tips.SetToolTip(_compressCheck, "Compress the container with LZHAM, the same codec the sim ships.");
-        _tips.SetToolTip(_yUpCheck, "Rotate the model from Y-up to Z-up (Aerofly). Turn this off for models that are already Z-up.");
-        _tips.SetToolTip(_spCheck, "Write flat textures named <material>_basecolor.png next to the OBJ, easier to assign in Substance Painter.");
-        _tips.SetToolTip(_windingCheck, "Reverse triangle winding for sources that use clockwise front faces.");
+        _tips.SetToolTip(_flipCheck, Loc.TipFlip);
+        _tips.SetToolTip(_mipmapsCheck, Loc.TipMipmaps);
+        _tips.SetToolTip(_compressCheck, Loc.TipCompress);
+        _tips.SetToolTip(_yUpCheck, Loc.TipYUp);
+        _tips.SetToolTip(_spCheck, Loc.TipSubstance);
+        _tips.SetToolTip(_windingCheck, Loc.TipWinding);
         _fileList.RowInfo = DescribeRow;
         _fileList.MouseMove += OnFileListMouseMove;
         _fileList.MouseDoubleClick += (_, _) => OpenContainingFolderOfSelection();
@@ -138,7 +138,7 @@ internal sealed partial class MainForm
                 return true;
             case Keys.Escape when _busy:
                 _cts?.Cancel();
-                AppendLog("Cancelling…", warn: true);
+                AppendLog(Loc.Cancelling, warn: true);
                 return true;
         }
         return base.ProcessCmdKey(ref msg, keyData);
@@ -279,7 +279,7 @@ internal sealed partial class MainForm
             Controls.Add(_envBanner);
             _envBanner.BringToFront();
         }
-        _envBanner.Text = "  " + message + "   (click to dismiss)";
+        _envBanner.Text = "  " + message + Loc.DismissSuffix;
         _envBanner.Visible = true;
         _envBanner.Click += (_, _) => _envBanner.Visible = false;
         _envTimer ??= new System.Windows.Forms.Timer { Interval = 20000 };
@@ -332,11 +332,11 @@ internal sealed partial class MainForm
         try
         {
             Clipboard.SetText(text);
-            ShowToast("Log line copied");
+            ShowToast(Loc.LogLineCopied);
         }
         catch (ExternalException)
         {
-            ShowToast("Could not copy to the clipboard");
+            ShowToast(Loc.ClipboardFailed);
         }
     }
 
@@ -357,11 +357,11 @@ internal sealed partial class MainForm
         {
             double perFile = elapsed.TotalSeconds / done;
             double left = perFile * (_convertTotal - done);
-            eta = $"  \u00b7  ~{FormatSpan(TimeSpan.FromSeconds(left))} left";
+            eta = Loc.EtaLeft(FormatSpan(TimeSpan.FromSeconds(left)));
         }
         CancelToast();
         _statusLabel.Text = $"{done} / {_convertTotal}  \u00b7  {FormatSpan(elapsed)}" +
-                            (failed > 0 ? $"  \u00b7  {failed} failed" : "") + eta;
+                            (failed > 0 ? Loc.FailedCount(failed) : "") + eta;
 
         int percent = (int)Math.Round(done * 100.0 / _convertTotal);
         Text = $"{_baseTitle}  \u2014  {percent}%  ({done}/{_convertTotal})";
@@ -371,13 +371,13 @@ internal sealed partial class MainForm
     {
         Text = _baseTitle;
         if (failures == 0) return;
-        AppendLog($"\u2500\u2500 {failures} file(s) failed \u2500\u2500", true);
+        AppendLog(Loc.FailureHeader(failures), true);
         foreach (string path in _fileList.Items.Cast<string>())
         {
             if (_fileErrors.TryGetValue(path, out string? error))
                 AppendLog($"   {Path.GetFileName(path)}  \u2014  {error}", true);
         }
-        AppendLog("Tip: right-click a row to open its folder, Ctrl+Shift+C copies the selection.",
+        AppendLog(Loc.FailuresTip,
             warn: true);
     }
 

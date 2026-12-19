@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
 using AeroflyConv.Core;
@@ -10,7 +10,7 @@ internal sealed class AboutForm : Form
 {
     public AboutForm()
     {
-        Text = "About " + ProductInfo.Name;
+        Text = Loc.AboutTitle + ProductInfo.Name;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
@@ -33,7 +33,7 @@ internal sealed class AboutForm : Form
         };
         var version = new Label
         {
-            Text = $"Version {ProductInfo.Version}  \u00b7  .NET {Environment.Version}  \u00b7  {(Environment.Is64BitProcess ? "x64" : "x86")}",
+            Text = Loc.VersionLine(ProductInfo.Version, Environment.Version.ToString(), Environment.Is64BitProcess),
             ForeColor = Theme.TextMuted,
             AutoSize = true,
             Location = new Point(26, 54),
@@ -41,8 +41,7 @@ internal sealed class AboutForm : Form
         };
         var blurb = new Label
         {
-            Text = "Converts Aerofly FS textures, sounds, scenery containers and 3D models.\n"
-                 + "Everything runs locally: no network access, no telemetry.",
+            Text = Loc.AboutBlurb,
             ForeColor = Theme.TextMuted,
             AutoSize = false,
             Size = new Size(410, 44),
@@ -51,7 +50,7 @@ internal sealed class AboutForm : Form
         };
         var licence = new Label
         {
-            Text = $"PolyForm Perimeter 1.0.0 \u00b7 notice {Terms.Version} \u00b7 third-party notices in THIRD-PARTY-NOTICES.md",
+            Text = Loc.AboutLicence(Terms.Version),
             ForeColor = Theme.TextDim,
             AutoSize = false,
             Size = new Size(410, 36),
@@ -60,7 +59,7 @@ internal sealed class AboutForm : Form
         };
         var viewTerms = new LinkLabel
         {
-            Text = "View the agreement",
+            Text = Loc.ViewAgreement,
             LinkColor = Theme.Accent,
             ActiveLinkColor = Theme.Accent,
             VisitedLinkColor = Theme.Accent,
@@ -75,7 +74,7 @@ internal sealed class AboutForm : Form
         };
         var ok = new GlassButton
         {
-            Text = "Close",
+            Text = Loc.Close,
             Primary = true,
             Width = 108,
             Height = 32,
@@ -86,7 +85,7 @@ internal sealed class AboutForm : Form
 
         var logFolder = new LinkLabel
         {
-            Text = "Open settings folder",
+            Text = Loc.OpenSettingsFolder,
             LinkColor = Theme.Accent,
             ActiveLinkColor = Theme.Accent,
             VisitedLinkColor = Theme.Accent,

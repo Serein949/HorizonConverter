@@ -1,4 +1,18 @@
-# Changelog
+﻿# Changelog
+
+## 1.2.3
+
+### Interface
+
+* **Bilingual desktop interface: Chinese and English, chosen automatically from the Windows
+  display language.** Chinese Windows shows Chinese; every other language shows English.
+  `--lang zh|en` (or the `HORIZON_LANG` environment variable) overrides the choice.
+* Every visible desktop string is localized: navigation, options, hints, buttons, tooltips,
+  progress and status lines, toasts, log messages, the About box, the licence dialog, the
+  drag-and-drop overlay and the startup error box.
+* Per-file engine log lines (format/size summary, power-of-two warning) stay in English.
+* Fixed the card header: the Files subtitle no longer overlaps the title, and the two-line
+  empty-state hint is no longer clipped.
 
 ## 1.2.2
 

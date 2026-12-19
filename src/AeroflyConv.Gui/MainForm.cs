@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -28,11 +28,11 @@ internal sealed partial class MainForm : Form
     private readonly CheckBox _mipmapsCheck = new();
     private readonly CheckBox _compressCheck = new();
     private readonly GlassListBox _fileList = new();
-    private readonly GlassButton _browseButton = new() { Text = "Add files", Width = 112 };
-    private readonly GlassButton _clearButton = new() { Text = "Clear", Width = 86 };
-    private readonly GlassButton _convertButton = new() { Text = "Convert", Primary = true, Width = 130 };
-    private readonly GlassButton _openFolderButton = new() { Text = "Open output folder", Width = 168 };
-    private readonly GlassButton _outDirButton = new() { Text = "Same folder as source", Width = 290 };
+    private readonly GlassButton _browseButton = new() { Text = Loc.AddFiles, Width = 112 };
+    private readonly GlassButton _clearButton = new() { Text = Loc.Clear, Width = 86 };
+    private readonly GlassButton _convertButton = new() { Text = Loc.Convert, Primary = true, Width = 130 };
+    private readonly GlassButton _openFolderButton = new() { Text = Loc.OpenOutputFolder, Width = 168 };
+    private readonly GlassButton _outDirButton = new() { Text = Loc.SameFolderAsSource, Width = 290 };
     private readonly GlassSelect _sizeSelect = new();
     private readonly GlassButton _outDirResetButton = new() { Text = "\u2715", Width = 40 };
     private string? _outputDirectory;
@@ -61,29 +61,29 @@ internal sealed partial class MainForm : Form
 
     private static readonly (string Category, NavEntry[] Items)[] Modes =
     [
-        ("Textures", [
-            new NavEntry { Text = "TTX \u2192 PNG", Mode = ConversionMode.TtxToPng },
-            new NavEntry { Text = "Image \u2192 TTX", Mode = ConversionMode.PngToTtx },
-            new NavEntry { Text = "TTX \u2192 TTX", Mode = ConversionMode.TtxToTtx },
-            new NavEntry { Text = "Preview \u2192 TTX", Mode = ConversionMode.PngToPreview },
+        (Loc.GroupTextures, [
+            new NavEntry { Text = Loc.NavTtxToPng, Mode = ConversionMode.TtxToPng },
+            new NavEntry { Text = Loc.NavPngToTtx, Mode = ConversionMode.PngToTtx },
+            new NavEntry { Text = Loc.NavTtxToTtx, Mode = ConversionMode.TtxToTtx },
+            new NavEntry { Text = Loc.NavPreview, Mode = ConversionMode.PngToPreview },
         ]),
-        ("3D", [
-            new NavEntry { Text = "TMB \u2192 OBJ", Mode = ConversionMode.TmbToObj },
-        new NavEntry { Text = "OBJ \u2192 TMB", Mode = ConversionMode.ModelToTmb },
+        (Loc.Group3D, [
+            new NavEntry { Text = Loc.NavTmbToObj, Mode = ConversionMode.TmbToObj },
+        new NavEntry { Text = Loc.NavObjToTmb, Mode = ConversionMode.ModelToTmb },
         ]),
-        ("Audio", [
-            new NavEntry { Text = "TSB \u2192 WAV", Mode = ConversionMode.TsbToWav },
-            new NavEntry { Text = "Audio \u2192 TSB", Mode = ConversionMode.AudioToTsb },
-            new NavEntry { Text = "MP3 / OGG \u2192 WAV", Mode = ConversionMode.AudioToWav },
+        (Loc.GroupAudio, [
+            new NavEntry { Text = Loc.NavTsbToWav, Mode = ConversionMode.TsbToWav },
+            new NavEntry { Text = Loc.NavAudioToTsb, Mode = ConversionMode.AudioToTsb },
+            new NavEntry { Text = Loc.NavAudioToWav, Mode = ConversionMode.AudioToWav },
         ]),
-        ("Scenery", [
-            new NavEntry { Text = "TTC \u2192 PNG", Mode = ConversionMode.TtcToPng },
-            new NavEntry { Text = "Image \u2192 TTC", Mode = ConversionMode.PngToTtc },
-            new NavEntry { Text = "Compressed \u2192 TXT", Mode = ConversionMode.TmToTxt },
+        (Loc.GroupScenery, [
+            new NavEntry { Text = Loc.NavTtcToPng, Mode = ConversionMode.TtcToPng },
+            new NavEntry { Text = Loc.NavImageToTtc, Mode = ConversionMode.PngToTtc },
+            new NavEntry { Text = Loc.NavCompressedToTxt, Mode = ConversionMode.TmToTxt },
         ]),
-        ("Packages", [
-            new NavEntry { Text = "ZIP \u2192 TME", Mode = ConversionMode.ZipToTme },
-            new NavEntry { Text = "TME \u2192 ZIP", Mode = ConversionMode.TmeToZip },
+        (Loc.GroupPackages, [
+            new NavEntry { Text = Loc.NavZipToTme, Mode = ConversionMode.ZipToTme },
+            new NavEntry { Text = Loc.NavTmeToZip, Mode = ConversionMode.TmeToZip },
         ]),
     ];
 
@@ -136,25 +136,15 @@ internal sealed partial class MainForm : Form
 
         if (module is null) return;
 
-        AppendLog($"Warning: {module} is injected into this process.", error: true);
-        AppendLog("This Nahimic / Alienware Sound Center OSD module has a known crash bug (0xC0000005) that can take " +
-                  "the app down after a while. Run \"stop-NahimicOSD.cmd\" from the program folder and try again.", error: true);
-        ShowEnvironmentBanner("Nahimic OSD is injected into this process and can crash it after a while \u2014 see the log");
+        AppendLog(Loc.NahimicLog1(module), error: true);
+        AppendLog(Loc.NahimicLog2, error: true);
+        ShowEnvironmentBanner(Loc.NahimicBanner);
 
         string[] cliArgs = Environment.GetCommandLineArgs();
         bool batchMode = cliArgs.Contains("--screenshot") || cliArgs.Contains("--resize-bench");
         if (!batchMode)
         {
-            MessageBox.Show(this,
-                "NahimicOSD.dll (Alienware Sound Center / Nahimic audio OSD) is injected into this process.\n\n" +
-                "That module has a known defect that can crash the app after a while\n" +
-                "(this is the 0xC0000005 entry you may see in the Windows event log).\n\n" +
-                "Workaround:\n" +
-                "1. Close this app;\n" +
-                "2. Right-click \"stop-NahimicOSD.cmd\" in the program folder and run it as administrator;\n" +
-                "3. Start Horizon Converter again.\n\n" +
-                "(The script only stops the Nahimic service temporarily; \"restore-NahimicOSD.cmd\" undoes it.)",
-                "Horizon Converter - compatibility warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, Loc.NahimicBoxText, Loc.NahimicBoxTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -298,7 +288,7 @@ internal sealed partial class MainForm : Form
         content.Controls.Add(header, 0, 0);
 
         // ---- options
-        var options = new GlassCard { Dock = DockStyle.Fill, Title = "Options", Height = 172, Margin = new Padding(0, 0, 0, 12) };
+        var options = new GlassCard { Dock = DockStyle.Fill, Title = Loc.Options, Height = 172, Margin = new Padding(0, 0, 0, 12) };
         var optionsHost = new Panel { Dock = DockStyle.Fill, BackColor = Theme.CardTop };
 
         var row1 = new FlowLayoutPanel
@@ -313,7 +303,7 @@ internal sealed partial class MainForm : Form
         };
         var threadsLabel = new Label
         {
-            Text = "Threads",
+            Text = Loc.Threads,
             ForeColor = Theme.TextMuted,
             AutoSize = true,
             Margin = new Padding(0, 9, 8, 0),
@@ -322,11 +312,11 @@ internal sealed partial class MainForm : Form
         _threadsSelect.Width = 130;
         _threadsSelect.Height = 30;
         _threadsSelect.Margin = new Padding(0, 2, 24, 0);
-        _threadsSelect.SetItems(ThreadChoices.Select(n => n == 0 ? $"Auto ({Environment.ProcessorCount})" : $"{n} threads"));
+        _threadsSelect.SetItems(ThreadChoices.Select(n => n == 0 ? Loc.ThreadsAuto(Environment.ProcessorCount) : Loc.ThreadsCount(n)));
 
         _threadsSelect.Width = 118;
 
-        _targetLabel.Text = "Target";
+        _targetLabel.Text = Loc.Target;
         _targetLabel.ForeColor = Theme.TextMuted;
         _targetLabel.AutoSize = true;
         _targetLabel.Margin = new Padding(0, 9, 8, 0);
@@ -335,10 +325,10 @@ internal sealed partial class MainForm : Form
         _targetSelect.Width = 202;
         _targetSelect.Height = 30;
         _targetSelect.Margin = new Padding(0, 2, 24, 0);
-        _targetSelect.SetItems(["Aerofly FS 4", "Aerofly FS Global"]);
+        _targetSelect.SetItems(Loc.TargetItems);
         _targetSelect.SelectedIndexChanged += (_, _) => ApplyTargetFormats();
 
-        _formatLabel.Text = "Format";
+        _formatLabel.Text = Loc.Format;
         _formatLabel.ForeColor = Theme.TextMuted;
         _formatLabel.AutoSize = true;
         _formatLabel.Margin = new Padding(0, 9, 8, 0);
@@ -365,12 +355,12 @@ internal sealed partial class MainForm : Form
             BackColor = Theme.CardTop,
             Padding = new Padding(0, 10, 0, 0),
         };
-        ConfigureCheck(_flipCheck, "Flip V (Aerofly is bottom-up)");
-        ConfigureCheck(_mipmapsCheck, "TTC mipmaps");
-        ConfigureCheck(_compressCheck, "Compress (LZHAM)");
-        ConfigureCheck(_yUpCheck, "Y-up output");
-        ConfigureCheck(_spCheck, "Substance-friendly");
-        ConfigureCheck(_windingCheck, "Clockwise winding");
+        ConfigureCheck(_flipCheck, Loc.FlipShort);
+        ConfigureCheck(_mipmapsCheck, Loc.TtcMipmaps);
+        ConfigureCheck(_compressCheck, Loc.Compress);
+        ConfigureCheck(_yUpCheck, Loc.YUpOutput);
+        ConfigureCheck(_spCheck, Loc.SubstanceFriendly);
+        ConfigureCheck(_windingCheck, Loc.ClockwiseWinding);
         _yUpCheck.Margin = new Padding(0, 0, 26, 0);
         _yUpCheck.Visible = false;
         _spCheck.Margin = new Padding(0, 0, 8, 0);
@@ -400,7 +390,7 @@ internal sealed partial class MainForm : Form
         };
         var outLabel = new Label
         {
-            Text = "Output",
+            Text = Loc.Output,
             ForeColor = Theme.TextMuted,
             AutoSize = true,
             Margin = new Padding(0, 12, 8, 0),
@@ -418,11 +408,11 @@ internal sealed partial class MainForm : Form
         _outDirResetButton.Click += (_, _) =>
         {
             _outputDirectory = null;
-            _outDirButton.Text = "Same folder as source";
+            _outDirButton.Text = Loc.SameFolderAsSource;
         };
         var sizeLabel = new Label
         {
-            Text = "Size",
+            Text = Loc.Size,
             ForeColor = Theme.TextMuted,
             AutoSize = true,
             Margin = new Padding(10, 12, 8, 0),
@@ -431,13 +421,7 @@ internal sealed partial class MainForm : Form
         _sizeSelect.Width = 176;
         _sizeSelect.Height = 30;
         _sizeSelect.Margin = new Padding(0, 3, 0, 0);
-        _sizeSelect.SetItems([
-            "Match original",
-            "4096 px",
-            "2048 px",
-            "1024 px",
-            "Source (max PO2)",
-        ]);
+        _sizeSelect.SetItems(Loc.SizeItems);
         _qualityLabel = new Label
         {
             Text = "ASTC",
@@ -450,7 +434,7 @@ internal sealed partial class MainForm : Form
         _qualitySelect.Width = 124;
         _qualitySelect.Height = 30;
         _qualitySelect.Margin = new Padding(0, 3, 0, 0);
-        _qualitySelect.SetItems(["Fast", "Standard", "High"]);
+        _qualitySelect.SetItems(Loc.QualityItems);
         _qualitySelect.SelectedIndex = 1;
         _qualitySelect.Visible = false;
         row3.Controls.Add(_qualityLabel);
@@ -481,7 +465,7 @@ internal sealed partial class MainForm : Form
             }
         }
         // ---- files card
-        var filesCard = new GlassCard { Dock = DockStyle.Fill, Title = "Files", Margin = new Padding(0, 0, 0, 12) };
+        var filesCard = new GlassCard { Dock = DockStyle.Fill, Title = Loc.Files, Margin = new Padding(0, 0, 0, 12) };
         _filesCard = filesCard;
         _filesRow = content.RowStyles[2];
         var listHost = new Panel
@@ -501,15 +485,15 @@ internal sealed partial class MainForm : Form
         _fileList.SelectedIndexChanged += (_, _) => UpdateFilesSubtitle();
         _fileList.DragLeave += (_, _) => ShowDropHint(false);
         var rowMenu = new ContextMenuStrip();
-        rowMenu.Items.Add("Open containing folder", null, (_, _) => OpenContainingFolderOfSelection());
-        rowMenu.Items.Add("Copy path", null, (_, _) =>
+        rowMenu.Items.Add(Loc.OpenContainingFolder, null, (_, _) => OpenContainingFolderOfSelection());
+        rowMenu.Items.Add(Loc.CopyPath, null, (_, _) =>
         {
             if (_fileList.SelectedItem is not string selected) return;
-            try { Clipboard.SetText(selected); ShowToast("Path copied"); }
-            catch (ExternalException) { ShowToast("Could not copy to the clipboard"); }
+            try { Clipboard.SetText(selected); ShowToast(Loc.PathCopied); }
+            catch (ExternalException) { ShowToast(Loc.ClipboardFailed); }
         });
         rowMenu.Items.Add(new ToolStripSeparator());
-        rowMenu.Items.Add("Remove from list", null, (_, _) => RemoveSelectedFiles());
+        rowMenu.Items.Add(Loc.RemoveFromList, null, (_, _) => RemoveSelectedFiles());
         _fileList.ContextMenuStrip = rowMenu;
 
         _hintLabel.Dock = DockStyle.Fill;
@@ -517,7 +501,7 @@ internal sealed partial class MainForm : Form
         _hintLabel.ForeColor = Theme.TextDim;
         _hintLabel.Font = new Font("Segoe UI", 9.5f);
         _hintLabel.BackColor = Theme.InputBack;
-        _hintLabel.Text = "Drag files or folders here";
+        _hintLabel.Text = Loc.DragFilesHint;
         listHost.Controls.Add(_fileList);
         listHost.Controls.Add(_hintLabel);
         _hintLabel.BringToFront();
@@ -552,7 +536,7 @@ internal sealed partial class MainForm : Form
             _fileSizes.Clear();
             UpdateHint();
             UpdateFilesSubtitle();
-            _statusLabel.Text = "Ready";
+            _statusLabel.Text = Loc.Ready;
         };
         _convertButton.Click += async (_, _) => await ConvertAsync();
         _openFolderButton.Click += (_, _) => OpenOutputFolder();
@@ -570,7 +554,7 @@ internal sealed partial class MainForm : Form
         _progress.Height = 10;
         _progress.Maximum = 1;
         _progress.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-        _statusLabel.Text = "Ready";
+        _statusLabel.Text = Loc.Ready;
         _statusLabel.ForeColor = Theme.TextMuted;
         _statusLabel.Font = Theme.FontSmall;
         _statusLabel.AutoSize = true;
@@ -579,7 +563,7 @@ internal sealed partial class MainForm : Form
         _statusLabel.BackColor = Color.Transparent;
         _errorsOnlyCheck = new CheckBox
         {
-            Text = "Errors only",
+            Text = Loc.ErrorsOnly,
             AutoSize = true,
             ForeColor = Theme.TextMuted,
             Font = Theme.FontSmall,
@@ -595,7 +579,7 @@ internal sealed partial class MainForm : Form
         content.Controls.Add(progressRow, 0, 4);
 
         // ---- log card
-        var logCard = new GlassCard { Dock = DockStyle.Fill, Title = "Log", Margin = new Padding(0) };
+        var logCard = new GlassCard { Dock = DockStyle.Fill, Title = Loc.Log, Margin = new Padding(0) };
         var logHost = new Panel
         {
             Dock = DockStyle.Fill,
@@ -666,34 +650,26 @@ internal sealed partial class MainForm : Form
     private void UpdateModeUi()
     {
         ConversionMode mode = CurrentMode;
-        _pageTitle.Text = _nav.Selected?.Text ?? "Convert";
+        _pageTitle.Text = _nav.Selected?.Text ?? Loc.Convert;
 
         (string hint, string pageHint) = mode switch
         {
-            ConversionMode.TtxToPng => ("Drag && drop .ttx textures here\nor use \"Add files\"",
-                "DXT1/3/5, BC5 normal maps, ETC2, raw RGBA and R8 textures to PNG"),
-            ConversionMode.PngToTtx => ("Drag && drop PNG / JPG / BMP / PSD / TIFF images here",
-                "PNG / JPG / BMP / PSD / TIFF images to TTX with a full mip chain (DXT / ETC2 / ASTC / RGBA)"),
-            ConversionMode.TtxToTtx => ("Drag && drop .ttx textures here",
-                "Decodes and re-encodes a texture on this machine: change format, size or compression"),
-            ConversionMode.AudioToTsb => ("Drag && drop WAV / MP3 / OGG here",
-                "Wraps any audio into an Aerofly TSB sound container"),
-            ConversionMode.TmbToObj => ("Drag && drop .tmb models here",
-                "3D model to OBJ + MTL with every part named and its textures matched automatically"),
-            ConversionMode.ModelToTmb => ("Drag && drop .obj / .gltf / .glb models here (+ textures)",
-                "Builds a .tmb model: one part per OBJ object, textures converted to TTX next to it"),
-            ConversionMode.TsbToWav => ("Drag && drop .tsb sounds here", "Mono / stereo PCM containers to WAV"),
-            ConversionMode.WavToTsb => ("Drag && drop .wav files here", "Uncompressed PCM WAV to TSB"),
-            ConversionMode.AudioToWav => ("Drag && drop .mp3 / .ogg files here", "Decodes to 16-bit PCM WAV"),
-            ConversionMode.TmToTxt => ("Drag && drop .toc / .tsc / .wad / .tmb / .tsl files here",
-                "Inflates the TM container and writes the generic type / name / value text tree"),
-            ConversionMode.TtcToPng => ("Drag && drop .ttc scenery tiles here", "DXT1 / DXT5 / ETC2 / R8 tiles to PNG"),
-            ConversionMode.PngToPreview => ("Drag && drop a rendered preview PNG here",
-                "Packs preview.ttx (2048) and preview_small.ttx (256) exactly like the Aircraft Converter"),
-            ConversionMode.PngToTtc => ("Drag && drop PNG / JPG scenery tiles here", "Writes a zlib-payload TTC with mipmaps"),
-            ConversionMode.ZipToTme => ("Drag && drop .zip packages here", "Remaps the folder tree for the mobile loader"),
-            ConversionMode.TmeToZip => ("Drag && drop .tme packages here", "Flattens the DLC tree back into a ZIP"),
-            _ => ("Drag files here", ""),
+            ConversionMode.TtxToPng => Loc.HintTtxToPng,
+            ConversionMode.PngToTtx => Loc.HintPngToTtx,
+            ConversionMode.TtxToTtx => Loc.HintTtxToTtx,
+            ConversionMode.AudioToTsb => Loc.HintAudioToTsb,
+            ConversionMode.TmbToObj => Loc.HintTmbToObj,
+            ConversionMode.ModelToTmb => Loc.HintModelToTmb,
+            ConversionMode.TsbToWav => Loc.HintTsbToWav,
+            ConversionMode.WavToTsb => Loc.HintWavToTsb,
+            ConversionMode.AudioToWav => Loc.HintAudioToWav,
+            ConversionMode.TmToTxt => Loc.HintTmToTxt,
+            ConversionMode.TtcToPng => Loc.HintTtcToPng,
+            ConversionMode.PngToPreview => Loc.HintPngToPreview,
+            ConversionMode.PngToTtc => Loc.HintPngToTtc,
+            ConversionMode.ZipToTme => Loc.HintZipToTme,
+            ConversionMode.TmeToZip => Loc.HintTmeToZip,
+            _ => Loc.HintFallback,
         };
         _hintLabel.Text = hint;
         _pageHint.Text = pageHint;
@@ -703,7 +679,7 @@ internal sealed partial class MainForm : Form
         _browseButton.Visible = true;
         _clearButton.Visible = true;
         _openFolderButton.Visible = true;
-        _convertButton.Text = "Convert";
+        _convertButton.Text = Loc.Convert;
         _convertButton.Width = 170;
 
         _flipRelevant = mode is ConversionMode.TtxToPng or ConversionMode.PngToTtx or
@@ -715,8 +691,8 @@ internal sealed partial class MainForm : Form
         _yUpCheck.Visible = _yUpRelevant;
         _yUpCheck.Enabled = _yUpRelevant;
         _yUpCheck.Text = mode == ConversionMode.ModelToTmb
-            ? "Source is Y-up (Blender / Max)"
-            : "Y-up (Blender / glTF)";
+            ? Loc.SourceYUpLong
+            : Loc.YUpOutputLong;
         _yUpCheck.Checked = mode == ConversionMode.ModelToTmb;
         _spRelevant = mode == ConversionMode.TmbToObj;
         _spCheck.Visible = _spRelevant;
@@ -727,8 +703,8 @@ internal sealed partial class MainForm : Form
         _flipCheck.Visible = _flipRelevant;
         _flipCheck.Checked = _flipRelevant && mode != ConversionMode.TmbToObj;
         _flipCheck.Text = mode is ConversionMode.TmbToObj or ConversionMode.ModelToTmb
-            ? "Flip UV vertically (Aerofly stores V bottom-up)"
-            : "Flip vertically (Aerofly stores textures bottom-up)";
+            ? Loc.FlipUvLong
+            : Loc.FlipLong;
         _mipmapsCheck.Enabled = _mipmapsRelevant;
         _mipmapsCheck.Visible = _mipmapsRelevant;
         _compressCheck.Enabled = _compressRelevant;
@@ -775,7 +751,7 @@ internal sealed partial class MainForm : Form
         {
             // An empty queue only needs the drop hint, so the card shrinks and the log gets the room back.
             _filesRow.SizeType = empty ? SizeType.Absolute : SizeType.Percent;
-            _filesRow.Height = empty ? 110f : 42f;
+            _filesRow.Height = empty ? 124f : 42f;
         }
     }
 
@@ -783,7 +759,7 @@ internal sealed partial class MainForm : Form
     {
         if (_filesCard is null) return;
         int count = _fileList.Items.Count;
-        _filesCard.Subtitle = count == 0 ? "nothing queued yet" : $"{count} file(s) queued";
+        _filesCard.Subtitle = count == 0 ? Loc.QueuedNone : Loc.QueuedCount(count);
         _filesCard.Invalidate();
     }
 
@@ -819,7 +795,7 @@ internal sealed partial class MainForm : Form
             if (mobile)
             {
                 ids = ["etc2", "r8"];
-                labels = ["ETC2", "R8 mask"];
+                labels = ["ETC2", Loc.FormatR8Mask];
             }
             else
             {
@@ -830,12 +806,12 @@ internal sealed partial class MainForm : Form
         else if (mobile)
         {
             ids = ["astc6x6", "astc5x5", "etc2", "type_rgba_etc2", "type_rgba"];
-            labels = ["ASTC 6x6 RGB", "ASTC 5x5 RGBA", "ETC2 RGB", "ETC2 RGBA", "Lossless RGBA"];
+            labels = [Loc.FormatAstc6x6, Loc.FormatAstc5x5, Loc.FormatEtc2Rgb, Loc.FormatEtc2Rgba, Loc.FormatRgba];
         }
         else
         {
             ids = ["dxt5", "dxt1", "type_rgba", "type_r"];
-            labels = ["DXT5 (alpha)", "DXT1 (opaque)", "Lossless RGBA", "Grayscale R8"];
+            labels = [Loc.FormatDxt5Alpha, Loc.FormatDxt1Opaque, Loc.FormatRgba, Loc.FormatGrayR8];
         }
 
         _formatIds = ids;
@@ -843,7 +819,7 @@ internal sealed partial class MainForm : Form
         int index = previous is null ? -1 : Array.IndexOf(ids, previous);
         _formatSelect.SelectedIndex = index >= 0 ? index : 0;
         _formatSelect.Enabled = true;
-        _formatLabel.Text = mode == ConversionMode.ModelToTmb ? "Texture" : "Format";
+        _formatLabel.Text = mode == ConversionMode.ModelToTmb ? Loc.Texture : Loc.Format;
         _formatLabel.Visible = true;
         _formatSelect.Visible = true;
         UpdateQualityVisibility();
@@ -881,7 +857,7 @@ internal sealed partial class MainForm : Form
     {
         using var dialog = new FolderBrowserDialog
         {
-            Description = "Choose an output folder (the source tree is mirrored)",
+            Description = Loc.BrowseOutputDescription,
             UseDescriptionForTitle = true,
             ShowNewFolderButton = true,
         };
@@ -898,10 +874,10 @@ internal sealed partial class MainForm : Form
         {
             Multiselect = true,
             CheckFileExists = true,
-            Title = "Select files to convert",
+            Title = Loc.FileDialogTitle,
             Filter = exts.Length > 0
-                ? $"Supported files|{string.Join(";", exts.Select(e => "*" + e))}|All files|*.*"
-                : "All files|*.*",
+                ? Loc.SupportedFilesFilter(string.Join(";", exts.Select(e => "*" + e)))
+                : Loc.AllFilesFilter + "|*.*",
         };
         if (dialog.ShowDialog(this) == DialogResult.OK)
             AddFiles(dialog.FileNames);
@@ -936,8 +912,8 @@ internal sealed partial class MainForm : Form
         UpdateHint();
         UpdateFilesSubtitle();
         if (added == 0 && skipped == 0) return;
-        string message = added > 0 ? $"{added} added  \u00b7  {_fileList.Items.Count} queued" : "nothing to add";
-        if (skipped > 0) message += $"  \u00b7  {skipped} skipped";
+        string message = added > 0 ? Loc.AddedToast(added, _fileList.Items.Count) : Loc.NothingToAdd;
+        if (skipped > 0) message += "  " + Loc.SkippedSuffix(skipped);
         ShowToast(message);
     }
 
@@ -989,7 +965,7 @@ internal sealed partial class MainForm : Form
         if (_busy) return;
         if (_fileList.Items.Count == 0)
         {
-            using var dialog = new FolderBrowserDialog { Description = "Select a folder to convert" };
+            using var dialog = new FolderBrowserDialog { Description = Loc.BrowseInputDescription };
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
             AddFiles([dialog.SelectedPath]);
             if (_fileList.Items.Count == 0) return;
@@ -1033,7 +1009,7 @@ internal sealed partial class MainForm : Form
         BeginConvertProgress(files.Count);
         _cts = new CancellationTokenSource();
         _log.Clear();
-        AppendLog($"Mode: {_pageTitle.Text}    files: {files.Count}    threads: {options.MaxParallelism}");
+        AppendLog(Loc.ModeLine(_pageTitle.Text, files.Count, options.MaxParallelism));
         var sw = Stopwatch.StartNew();
         int failures = 0;
         int skipped = 0;
@@ -1086,7 +1062,7 @@ internal sealed partial class MainForm : Form
         }
         catch (OperationCanceledException)
         {
-            AppendLog("Cancelled.");
+            AppendLog(Loc.Cancelled);
         }
         finally
         {
@@ -1095,10 +1071,10 @@ internal sealed partial class MainForm : Form
             SetBusy(false);
             double seconds = Math.Max(sw.Elapsed.TotalSeconds, 0.0001);
             string summary = failures > 0
-                ? $"{files.Count - failures}/{files.Count} done  \u00b7  {failures} failed  \u00b7  {seconds:0.00} s"
+                ? Loc.DoneWithFailures(files.Count - failures, files.Count, failures, seconds)
                 : skipped > 0
-                    ? $"{files.Count - skipped}/{files.Count} converted  \u00b7  {skipped} skipped  \u00b7  {seconds:0.00} s"
-                    : $"{files.Count}/{files.Count} done  \u00b7  {seconds:0.00} s";
+                    ? Loc.DoneWithSkips(files.Count - skipped, files.Count, skipped, seconds)
+                    : Loc.AllDone(files.Count, seconds);
             AppendLog(summary, error: failures > 0, warn: failures == 0 && skipped > 0);
             EndConvertProgress(failures);
             CancelToast();

@@ -18,7 +18,20 @@ internal sealed class GlassCard : Panel
     }
 
     public string? Title { get; set; }
-    public string? Subtitle { get; set; }
+
+    private string? _subtitle;
+
+    /// <summary>Optional second line under the title; reserves the extra header height when set.</summary>
+    public string? Subtitle
+    {
+        get => _subtitle;
+        set
+        {
+            _subtitle = value;
+            Padding = new Padding(14, value is null ? 34 : 48, 14, 14);
+            Invalidate();
+        }
+    }
 
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -37,15 +50,18 @@ internal sealed class GlassCard : Panel
         var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
         Theme.PaintCard(g, rect, Theme.CardRadius * s);
 
+        float titleY = 10 * s;
+        float titleHeight = 0f;
         if (Title is not null)
         {
             using var brush = new SolidBrush(Theme.TextMuted);
-            g.DrawString(Title.ToUpperInvariant(), Theme.FontCardTitle, brush, 16 * s, 10 * s);
+            titleHeight = g.MeasureString(Title.ToUpperInvariant(), Theme.FontCardTitle).Height;
+            g.DrawString(Title.ToUpperInvariant(), Theme.FontCardTitle, brush, 16 * s, titleY);
         }
         if (Subtitle is not null)
         {
             using var brush = new SolidBrush(Theme.TextDim);
-            g.DrawString(Subtitle, Theme.FontSmall, brush, 16 * s, 22 * s);
+            g.DrawString(Subtitle, Theme.FontSmall, brush, 16 * s, titleY + titleHeight - 3 * s);
         }
     }
 }

@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
@@ -42,8 +42,8 @@ internal sealed class DropOverlay : Control
         using var dim = new SolidBrush(Theme.TextMuted);
         using var centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         var box = new RectangleF(0, Height / 2f - 46, Width, 40);
-        g.DrawString("Drop to add files", title, text, box, centre);
+        g.DrawString(Loc.DropToAdd, title, text, box, centre);
         var hint = new RectangleF(0, Height / 2f + 2, Width, 28);
-        g.DrawString("folders are scanned recursively for the current mode", body, dim, hint, centre);
+        g.DrawString(Loc.DropRecursive, body, dim, hint, centre);
     }
 }

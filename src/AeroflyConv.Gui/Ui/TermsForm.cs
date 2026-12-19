@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Windows.Forms;
 using AeroflyConv.Core;
 
@@ -12,7 +12,7 @@ internal sealed class TermsForm : Form
 {
     public TermsForm()
     {
-        Text = ProductInfo.Name + " \u2014 End User License Agreement";
+        Text = ProductInfo.Name + " \u2014 " + Loc.TermsWindowTitle;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterScreen;
         MaximizeBox = false;
@@ -26,7 +26,7 @@ internal sealed class TermsForm : Form
 
         var title = new Label
         {
-            Text = "Before you start",
+            Text = Loc.TermsHeading,
             Font = new Font("Segoe UI Semibold", 14f),
             ForeColor = Theme.Text,
             AutoSize = true,
@@ -35,7 +35,7 @@ internal sealed class TermsForm : Form
         };
         var version = new Label
         {
-            Text = $"Agreement {Terms.Version}  \u00b7  {ProductInfo.Name} {ProductInfo.Version}",
+            Text = Loc.TermsVersionLine(Terms.Version, ProductInfo.Name + " " + ProductInfo.Version),
             ForeColor = Theme.TextMuted,
             AutoSize = true,
             Location = new Point(26, 50),
@@ -44,7 +44,7 @@ internal sealed class TermsForm : Form
 
         var body = new TextBox
         {
-            Text = Terms.English.Replace("\n", Environment.NewLine),
+            Text = Loc.TermsBody.Replace("\n", Environment.NewLine),
             Multiline = true,
             ReadOnly = true,
             TabStop = false,
@@ -61,7 +61,7 @@ internal sealed class TermsForm : Form
 
         var note = new Label
         {
-            Text = "Full agreement: EULA.md beside the executable \u00b7 Quit closes the app.",
+            Text = Loc.TermsNote,
             ForeColor = Theme.TextDim,
             AutoSize = false,
             Size = new Size(512, 24),
@@ -71,7 +71,7 @@ internal sealed class TermsForm : Form
 
         var accept = new GlassButton
         {
-            Text = "I agree",
+            Text = Loc.IAgree,
             Primary = true,
             Width = 140,
             Height = 36,
@@ -87,7 +87,7 @@ internal sealed class TermsForm : Form
 
         var decline = new GlassButton
         {
-            Text = "Quit",
+            Text = Loc.Quit,
             Width = 100,
             Height = 36,
             Location = new Point(ClientSize.Width - 300, ClientSize.Height - 60),

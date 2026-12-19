@@ -20,6 +20,8 @@ internal static class Program
             // where %TEMP% is not writable that throws and the app dies without any window, so point
             // TMP/TEMP at a folder we know we can write before touching WinForms.
             PrepareTempDirectory();
+            // `--lang zh|en` only selects the interface language (Ui.Loc reads it); drop it before switch handling.
+            args = StripLanguageSwitch(args);
             AeroflyConv.Desktop.DesktopImageDecoder.Install();
             AeroflyConv.Core.Media.ImageIo.PreferManagedPng = true;
 
@@ -224,6 +226,18 @@ internal static class Program
         }
     }
 
+    private static string[] StripLanguageSwitch(string[] args)
+    {
+        var list = new List<string>(args.Length);
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--lang") { i++; continue; }
+            if (args[i].StartsWith("--lang=", StringComparison.OrdinalIgnoreCase)) continue;
+            list.Add(args[i]);
+        }
+        return list.ToArray();
+    }
+
     /// <summary>
     /// Shows the licence dialog once per agreement revision. Screenshot/selftest runs and the explicit
     /// <c>--accept-terms</c> switch skip it so automation never blocks on a modal window.
@@ -275,10 +289,7 @@ internal static class Program
 
     private static void ShowFatalError(Exception ex)
     {
-        string message =
-            "Horizon Converter could not start.\n\n" +
-            ex.GetType().Name + ": " + ex.Message + "\n\n" +
-            "Details were written to:\n" + ErrorLogPath;
+        string message = Ui.Loc.FatalMessage(ex.GetType().Name, ex.Message, ErrorLogPath);
         try
         {
             MessageBox.Show(message, "Horizon Converter", MessageBoxButtons.OK, MessageBoxIcon.Error);
