@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.1 (current build, 2026-12-19 — preview options removed)
+## 1.2.2 (public release, 2026-12-19 — preview options removed; contains the internal builds listed below)
 
 ### Removed
 
@@ -69,7 +69,7 @@
 * Fixed the card header: the Files subtitle no longer overlaps the title, and the two-line
   empty-state hint is no longer clipped.
 
-## 1.2.2
+## 1.2.2 (internal build)
 
 ### Interface
 
