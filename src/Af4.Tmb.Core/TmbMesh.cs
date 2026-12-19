@@ -225,6 +225,19 @@ public static class TmbStrips
         return triangles.ToArray();
     }
 
+    /// <summary>Number of non-degenerate triangles a strip expands to (no allocation).</summary>
+    public static int Count(ReadOnlySpan<uint> strip)
+    {
+        int count = 0;
+        for (int i = 0; i + 2 < strip.Length; i++)
+        {
+            uint a = strip[i], b = strip[i + 1], c = strip[i + 2];
+            if (a == b || b == c || a == c) continue;
+            count++;
+        }
+        return count;
+    }
+
     /// <summary>
     /// Builds a single continuous strip. Shipped files never contain restart markers
     /// (checked: 0 of 33,308 strip patches contain 0xFFFF and every index is below the vertex

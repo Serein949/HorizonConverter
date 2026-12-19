@@ -148,7 +148,11 @@ public sealed class TmbPatch
     /// <summary>Per-slot float offsets, -1 when unused. Shorthand for <c>Layout.Offset</c>.</summary>
     public int[] AttribOffset => Layout.Offset;
 
-    public int TriangleCount => Indices.Length > 0 ? Indices.Length / 3 : Math.Max(0, StripIndices.Length - 2);
+    /// <summary>
+    /// Triangles after expanding the strip, without the degenerate zero-area triangles that only
+    /// stitch strip segments together. This is the number the OBJ exporter writes.
+    /// </summary>
+    public int TriangleCount => Indices.Length > 0 ? Indices.Length / 3 : TmbStrips.Count(StripIndices);
 }
 
 /// <summary>Convex point cloud used for clickspots / collision on a geometry.</summary>

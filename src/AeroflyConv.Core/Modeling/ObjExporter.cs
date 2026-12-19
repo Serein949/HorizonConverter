@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using Af4.Tmb;
 using AeroflyConv.Core.Aerofly;
@@ -171,8 +171,6 @@ public static class ObjExporter
 
         // ---- OBJ ------------------------------------------------------------------------
         var obj = new StringBuilder(1 << 20);
-        obj.AppendLine("# Aerofly Converter - Wavefront OBJ");
-        obj.AppendLine(Inv, $"# parts {scene.Geometries.Count}, triangles {scene.TriangleCount}, materials {scene.Materials.Count}");
         obj.AppendLine(Inv, $"mtllib {Path.GetFileName(mtlPath)}");
 
         int vertexBase = 1;
@@ -193,14 +191,18 @@ public static class ObjExporter
             foreach (TmbPatch patch in geometry.Patches)
             {
                 int vertexCount = patch.VertexSize > 0 ? patch.Vertices.Length / patch.VertexSize : 0;
-                if (vertexCount == 0 || patch.Indices.Length < 3) continue;
+                // Shipped aircraft store most patches as triangle strips (strip_index_list). Expand
+                // them into a plain triangle list here; reading only patch.Indices used to drop
+                // those patches, so the export carried only a small fraction of the model.
+                uint[] triangleList = TmbGeometryMetrics.Triangles(patch);
+                if (vertexCount == 0 || triangleList.Length < 3) continue;
                 int patchBase = vertexBase;
                 int patchUvBase = uvBase;
                 int patchNormalBase = normalBase;
 
                 // Some patches index vertices 1-based, others 0-based; detect by the maximum index.
                 int indexMax = 0;
-                foreach (uint raw in patch.Indices)
+                foreach (uint raw in triangleList)
                 {
                     if (raw > int.MaxValue) continue;
                     if ((int)raw > indexMax) indexMax = (int)raw;
@@ -247,31 +249,40 @@ public static class ObjExporter
                     : null;
                 obj.AppendLine(Inv, $"usemtl {MaterialName(material, patch.MaterialId)}");
 
-                int faces = patch.Indices.Length / 3;
+                int faces = triangleList.Length / 3;
+                int emitted = 0;
                 for (int f = 0; f < faces; f++)
                 {
-                    int i0 = (int)patch.Indices[f * 3] - shift;
-                    int i1 = (int)patch.Indices[f * 3 + 1] - shift;
-                    int i2 = (int)patch.Indices[f * 3 + 2] - shift;
+                    int i0 = (int)triangleList[f * 3] - shift;
+                    int i1 = (int)triangleList[f * 3 + 1] - shift;
+                    int i2 = (int)triangleList[f * 3 + 2] - shift;
                     if (i0 < 0 || i1 < 0 || i2 < 0) continue;
                     if (i0 >= vertexCount || i1 >= vertexCount || i2 >= vertexCount) continue;
                     obj.Append($"f {Face(patchBase, patchUvBase, patchNormalBase, i0, normalOffset >= 0, uvOffset >= 0)} ");
                     obj.Append($"{Face(patchBase, patchUvBase, patchNormalBase, i1, normalOffset >= 0, uvOffset >= 0)} ");
                     obj.AppendLine(Face(patchBase, patchUvBase, patchNormalBase, i2, normalOffset >= 0, uvOffset >= 0));
+                    emitted++;
                 }
-                triangles += faces;
+                triangles += emitted;
 
                 if (options.WriteReport)
                 {
                     string textures = material is null
                         ? ""
                         : string.Join(" ", material.Textures.Select(t => t.Name));
-                    report.AppendLine(Inv, $"\"{partName}\",\"{MaterialName(material, patch.MaterialId)}\",{faces},\"{textures}\"");
+                    report.AppendLine(Inv, $"\"{partName}\",\"{MaterialName(material, patch.MaterialId)}\",{emitted},\"{textures}\"");
                 }
             }
 
         }
 
+        // The counts describe what was actually written: scene.TriangleCount also counts the
+        // degenerate triangles that strip patches use to stitch segments together.
+        string header =
+            "# Aerofly Converter - Wavefront OBJ" + Environment.NewLine +
+            string.Format(Inv, "# parts {0}, triangles {1}, materials {2}", scene.Geometries.Count, triangles, scene.Materials.Count) +
+            Environment.NewLine;
+        obj.Insert(0, header);
         File.WriteAllText(objPath, obj.ToString(), new UTF8Encoding(false));
         if (options.WriteReport)
             File.WriteAllText(Path.Combine(directory, baseName + "-parts.csv"), report.ToString(), new UTF8Encoding(false));

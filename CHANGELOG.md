@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.1
+
+### Fixes
+
+* **TMB to OBJ exported only about 1% of the triangles of shipped aircraft.** Most patches store
+  their triangles as a strip (`strip_index_list`); the exporter read only `index_list` and skipped
+  the rest. Strips are now expanded with alternating winding (`n` indices give `n - 2` triangles,
+  degenerate stitching triangles dropped). On the stock A350 the OBJ went from 2,650 to 246,663
+  triangles across all 296 parts; vertex, normal and UV counts are unchanged.
+* The OBJ header, the log and `--info` now report the number of triangles actually written
+  (strip degenerates excluded), so they no longer disagree with each other.
+
 ## 1.2
 
 Everything below is in addition to 1.1; the 1.1 sections are kept further down.

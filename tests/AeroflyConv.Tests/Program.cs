@@ -1,9 +1,10 @@
-using Af4.Tmb;
+﻿using Af4.Tmb;
 using AeroflyConv.Core;
 using AeroflyConv.Core.Tm;
 using AeroflyConv.Core.Aerofly;
 using AeroflyConv.Core.Conversion;
 using AeroflyConv.Core.Media;
+using AeroflyConv.Core.Modeling;
 using AeroflyConv.Core.Textures;
 
 namespace AeroflyConv.Tests;
@@ -23,8 +24,10 @@ internal static class Program
                         !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HORIZON_SKIP_SLOW"));
 
         Run("quad hull is a triangle list", QuadHull);
+        Run("triangle strip patches are exported to OBJ", StripPatchExports);
         Run("missing texture fails the conversion", MissingTexture);
         Run("etc2 ttc uses the tmcompress payload", TtcEtc2Payload);
+
     Run("shipped scenery tiles are readable", ShippedTileLayout);
     Run("preview container matches the converter layout", PreviewContainer);
         Run("managed PNG decoder round trips the writer", PngRoundTrip);
@@ -154,6 +157,58 @@ internal static class Program
                 throw new InvalidOperationException($"expected 2 triangles (6 indices), got {patchIndices}");
 
             AssertHull(geometry, patchIndices);
+        }
+        finally
+        {
+            try { Directory.Delete(folder, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    /// <summary>
+    /// Shipped aircraft keep most patches as triangle strips (strip_index_list). The OBJ exporter
+    /// used to read only index_list and silently skipped those patches, so the file carried about
+    /// 1% of the model. A strip of n indices is n-2 triangles with the winding flipped on odd
+    /// steps; degenerate triangles that stitch strips together are dropped.
+    /// </summary>
+    private static void StripPatchExports()
+    {
+        string folder = Path.Combine(WorkRoot, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var scene = new TmbScene();
+            scene.Materials.Add(new TmbMaterial { Name = "strip", ShaderHint = "standard" });
+            var geometry = new TmbGeometry { Id = 1000, Name = "strip_quad" };
+            // 6 vertices, strip 0 1 2 3 3 4 5: (0,1,2), (2,1,3), two degenerates, (3,4,5).
+            var vertices = new List<float>();
+            for (int v = 0; v < 6; v++)
+                vertices.AddRange([v * 0.5f, 0f, (v & 1), 0f, 1f, 0f, v * 0.1f, 0.5f]);
+            geometry.Patches.Add(new TmbPatch
+            {
+                MaterialId = 0,
+                Layout = TmbGeometryConventions.PositionNormalUv(),
+                Vertices = vertices.ToArray(),
+                StripIndices = [0u, 1, 2, 3, 3, 4, 5],
+                NumFaces = 3,
+            });
+            scene.Geometries.Add(geometry);
+
+            string tmbPath = Path.Combine(folder, "strip.tmb");
+            TmbWriter.Save(scene, tmbPath, compress: false);
+            TmbScene loaded = TmbReader.Load(tmbPath);
+            if (loaded.Geometries[0].Patches[0].StripIndices.Length != 7)
+                throw new InvalidOperationException("strip indices did not survive the round trip");
+
+            string objPath = Path.Combine(folder, "strip.obj");
+            ObjExportResult result = ObjExporter.Export(loaded, objPath, new ObjExportOptions
+            {
+                ExportTextures = false,
+                WriteReport = false,
+            });
+            int faces = File.ReadLines(objPath).Count(line => line.StartsWith("f ", StringComparison.Ordinal));
+            if (result.Triangles != 3 || faces != 3)
+                throw new InvalidOperationException(
+                    $"strip export wrote {faces} faces (result says {result.Triangles}), expected 3");
         }
         finally
         {
